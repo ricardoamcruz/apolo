@@ -14,6 +14,7 @@
 import { query } from '@anthropic-ai/claude-agent-sdk'
 import { join } from 'node:path'
 import { comandoPermitido, escritaPermitida, leituraPermitida, leiturasNegadas } from './politica.mjs'
+import { PARADA_DO_LOGIN, falhaDeLogin } from '../loginDoClaude.mjs'
 
 const MODELO = process.env.APOLO_AUTODEV_MODELO ?? process.env.APOLO_MODEL ?? 'claude-opus-5'
 const ESFORCO = process.env.APOLO_AUTODEV_ESFORCO ?? 'high'
@@ -66,7 +67,9 @@ function resumo(nome, entrada) {
 /** Por que o agente parou antes de terminar, em palavras para o Ricardo. */
 export const PARADAS = {
   error_max_turns: `chegou ao limite de ${MAX_TURNOS} voltas`,
-  error_max_budget_usd: `chegou ao limite de ${ORCAMENTO_USD} dólares`,
+  // Diz onde mudar: "onde está esse limite?" não pode depender do agente que parou.
+  error_max_budget_usd: `chegou ao limite de ${ORCAMENTO_USD} dólares por pedido, definido em APOLO_AUTODEV_ORCAMENTO_USD no .env.local (o padrão é 10)`,
+  login: PARADA_DO_LOGIN,
   error_during_execution: 'teve um erro durante a execução',
 }
 
@@ -140,9 +143,11 @@ export async function rodarAgente({ pedido, pasta, repo, abortController, aoProg
   let id
   // Uma volta é uma resposta do modelo; o SDK pode mandá-la em várias mensagens.
   const respostas = new Set()
+  let semLogin = false
   try {
     for await (const msg of sessao) {
       if (msg.session_id) id = msg.session_id
+      if (msg.type === 'assistant' && falhaDeLogin(msg)) semLogin = true
       if (msg.type === 'assistant') {
         respostas.add(msg.message?.id ?? respostas.size)
         for (const bloco of msg.message?.content ?? []) {
@@ -153,13 +158,19 @@ export async function rodarAgente({ pedido, pasta, repo, abortController, aoProg
       }
       if (msg.type === 'result') {
         ok = msg.subtype === 'success' && !msg.is_error
-        if (!ok) parada = msg.subtype
+        if (!ok) parada = semLogin || falhaDeLogin(msg) ? 'login' : msg.subtype
         texto = msg.result ?? ''
       }
     }
   } catch (err) {
+    // Sem login, o SDK às vezes nem chega ao resultado: só lança. A frase é a mesma.
+    if (!abortController?.signal.aborted && (semLogin || falhaDeLogin(err))) {
+      console.error('[autodev] o agente não entrou na conta do Claude:', err?.message ?? err)
+      return { ok: false, texto: '', parada: 'login', sessao: id, voltas: respostas.size }
+    }
     // O erro que vem depois do resultado de uma parada repete o que já se sabe.
     if (!parada || abortController?.signal.aborted) throw err
   }
+  if (parada === 'login') console.error('[autodev] o agente não entrou na conta do Claude:', texto)
   return { ok, texto, parada, sessao: id, voltas: respostas.size }
 }

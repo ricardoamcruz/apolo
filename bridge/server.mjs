@@ -58,6 +58,7 @@ import { acionarAncora, estadoDaAncora, lembreteDaAncora, textoDaAncora } from '
 import { execFile as execFileCb } from 'node:child_process'
 import { promisify } from 'node:util'
 import { criarPreferencias } from './preferencias.mjs'
+import { TEXTO_DO_LOGIN, falhaDeLogin } from './loginDoClaude.mjs'
 import {
   CAMINHO_DA_MIDIA,
   CAMINHO_DO_HERMES,
@@ -1569,6 +1570,7 @@ const atender = (socket, { celular = false } = {}) => {
   })
 
   // Pump the session's output stream to the browser for as long as it lives.
+  let semLogin = false
   ;(async () => {
     try {
       for await (const msg of session) {
@@ -1601,6 +1603,9 @@ const atender = (socket, { celular = false } = {}) => {
           }
 
           case 'assistant': {
+            // Sem login, o SDK marca a resposta e o resultado chega como um
+            // "sucesso" com o texto cru do erro. Guardado para o 'result' abaixo.
+            if (falhaDeLogin(msg)) semLogin = true
             // Fallback for builds that emit whole assistant messages rather
             // than partial events. Deduped against the stream_event path.
             for (const block of msg.content ?? msg.message?.content ?? []) {
@@ -1631,7 +1636,13 @@ const atender = (socket, { celular = false } = {}) => {
             // empty text is indistinguishable from a turn that simply had
             // nothing to say — the HUD stops spinning and A.P.O.L.O. stands there
             // silent. Say what happened instead.
-            if (msg.subtype === 'success') {
+            if (semLogin || falhaDeLogin(msg)) {
+              // Onde ele tentou entrar e como refazer, sem depender do agente
+              // que está justamente fora (docs/adr/0042).
+              console.error('[apolo] o agente não entrou na conta do Claude:', msg.result ?? msg.errors ?? '')
+              sendTurn({ type: 'error', message: TEXTO_DO_LOGIN })
+              semLogin = false
+            } else if (msg.subtype === 'success') {
               sendTurn({
                 type: 'done',
                 text: msg.result ?? '',
@@ -1673,7 +1684,7 @@ const atender = (socket, { celular = false } = {}) => {
       }
     } catch (err) {
       console.error('[apolo] erro na sessão:', err)
-      send({ type: 'error', message: String(err?.message ?? err) })
+      send({ type: 'error', message: falhaDeLogin(err) ? TEXTO_DO_LOGIN : String(err?.message ?? err) })
       // The stream is finished either way — nothing will ever be read from it
       // again. Leaving the socket open would leave the client believing it has
       // a working bridge, and every later question would hang for ever waiting

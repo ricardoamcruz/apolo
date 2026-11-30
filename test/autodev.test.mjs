@@ -610,7 +610,22 @@ test('limite sem nenhuma alteração diz o motivo em palavras, sem o erro do SDK
   await g.a.acao('confirmar')
   const e = await g.fim()
   assert.equal(e.resultado.tipo, 'falhou')
-  assert.match(e.resultado.mensagem, /^O agente chegou ao limite de .* dólares sem terminar e não deixou alterações\.$/)
+  assert.match(
+    e.resultado.mensagem,
+    /^O agente chegou ao limite de .* dólares por pedido, definido em APOLO_AUTODEV_ORCAMENTO_USD no \.env\.local .* sem terminar e não deixou alterações\.$/,
+  )
+})
+
+test('sem login no Claude, diz onde é o login e como refazer, sem o erro do SDK', async () => {
+  const r = repositorio()
+  const g = gerente(r, { agente: async () => ({ ok: false, texto: '', parada: 'login', voltas: 0 }) })
+  await g.a.acao('propor', { pedido: 'x' })
+  await g.a.acao('confirmar')
+  const e = await g.fim()
+  assert.equal(e.resultado.tipo, 'falhou')
+  assert.match(e.resultado.mensagem, /^O agente não conseguiu entrar na conta do Claude/)
+  assert.match(e.resultado.mensagem, /\/login/)
+  assert.doesNotMatch(e.resultado.mensagem, /Invalid API key/)
 })
 
 test('o estado conta tempo, voltas e etapa, e explica por que ainda não há branch', async () => {

@@ -67,3 +67,15 @@ test('sem comando de reabrir, avisa', () => {
   ficar('falhando', PRAZOS.ruimMs + PRAZOS.degrauMs + 15_000)
   assert.deepEqual(feito, ['recarregar', 'avisar'])
 })
+
+test('a ponte reiniciada ("sem relato") não zera a escada: depois de recarregar, reabre', () => {
+  // 01/12/2026: a janela do Chrome ficou sem receber nada do Google; a ponte reiniciou
+  // depois do recarregamento, e o "sem relato" valia como voz boa: a Fênix recarregava
+  // em círculos e nunca reabria a janela, que era o que curava.
+  const { feito, ficar } = montar()
+  ficar('falhando', PRAZOS.ruimMs + 5000)
+  assert.deepEqual(feito, ['recarregar'])
+  ficar('sem relato', PRAZOS.ruimMs + 10_000)
+  ficar('falhando', PRAZOS.degrauMs)
+  assert.deepEqual(feito, ['recarregar', 'reabrir'])
+})

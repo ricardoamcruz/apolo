@@ -794,8 +794,8 @@ export default function App() {
     } catch (err) {
       sfx.play('error')
       store.getState().setPhase('dormant')
+      // Só o aviso de voz vai à tela; o motivo técnico fica no log da voz.
       const motivo = err instanceof Error ? err.message : String(err)
-      store.getState().setError(motivo)
       querOuvir.current = Date.now()
       religarVoz(0, motivo)
     }
@@ -1040,8 +1040,8 @@ export default function App() {
       await voiceUp
     } catch (err) {
       store.getState().setPhase('dormant')
+      // Só o aviso de voz vai à tela; o motivo técnico fica no log da voz.
       const motivo = err instanceof Error ? err.message : String(err)
-      store.getState().setError(motivo)
       sfx.play('error')
       querOuvir.current = Date.now()
       religarVoz(0, motivo)

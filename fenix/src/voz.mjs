@@ -14,6 +14,7 @@ export const PRAZOS = { ruimMs: 60_000, degrauMs: 90_000, rearmarMs: 30 * 60_000
 
 const RUINS = new Set(['falhando', 'sem interface', 'escuta muda'])
 const SO_AVISO = new Set(['surda', 'por texto'])
+const NEUTROS = new Set(['sem relato'])
 
 export function criarRecuperacaoDaVoz({ recarregar, reabrir, avisar, log = console.log, agora = Date.now, prazos = {} }) {
   const p = { ...PRAZOS, ...prazos }
@@ -38,6 +39,10 @@ export function criarRecuperacaoDaVoz({ recarregar, reabrir, avisar, log = conso
         )
         return
       }
+      // "sem relato" é a ponte recém-reiniciada, que ainda não ouviu a página: não diz
+      // se a voz melhorou. Contá-lo como bom zerava a escada a cada reinício, e a Fênix
+      // só recarregava a página, sem nunca chegar a reabrir a janela.
+      if (NEUTROS.has(voz.estado)) return
       if (!RUINS.has(voz.estado)) {
         // Uma melhora de segundos não encerra o episódio, senão ele recomeçaria em círculos.
         boaDesde ||= t

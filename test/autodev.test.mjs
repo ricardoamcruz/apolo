@@ -89,7 +89,7 @@ test('pedidoVago pega confirmação disfarçada de pedido, e só ela', () => {
 
 /**
  * Em ESM o módulo importado roda antes do corpo de quem importa. Se qualquer
- * import vier antes do env.mjs, APOLO_AUTODEV_* e JARVIS_MODEL voltam a ser
+ * import vier antes do env.mjs, APOLO_AUTODEV_* e APOLO_MODEL voltam a ser
  * lidos com o .env.local ainda fora da memória — e silenciosamente ignorados.
  */
 test('o .env.local é lido antes de tudo em quem lê configuração', () => {

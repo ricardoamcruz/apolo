@@ -18,7 +18,7 @@ export default defineConfig(({ command }) => {
       https,
       // Respeita PORT para rodar uma segunda instância ao lado. A ponte só aceita
       // conexões de localhost:5173-5199; fique nessa faixa ou ajuste
-      // JARVIS_ALLOWED_ORIGINS.
+      // APOLO_ALLOWED_ORIGINS.
       port: Number(process.env.PORT) || 5173,
     },
   }

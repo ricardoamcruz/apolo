@@ -1,7 +1,7 @@
 # A.P.O.L.O. — guia para agentes de IA
 
 > **A**ssistente **P**reditivo **O**peracional **L**ogístico e **O**timizado.
-> Assistente pessoal do Ricardo, inspirado no JARVIS e na I.A. de *Horizon Zero Dawn*:
+> Assistente pessoal do Ricardo, inspirado na I.A. de *Horizon Zero Dawn*:
 > um **core** pequeno e confiável que cresce por **módulos plugáveis**.
 
 Este arquivo é lido automaticamente por Claude Code (via `CLAUDE.md`), Gemini CLI
@@ -16,7 +16,7 @@ detalhe está em `docs/`.
 | `docs/01-requisitos.md` | Antes de implementar qualquer funcionalidade (IDs `RF-*`, `RNF-*`) |
 | `docs/02-arquitetura.md` | Antes de mexer no core, em providers de IA, canais ou voz |
 | `docs/03-modulos.md` | Antes de criar ou alterar um módulo plugável |
-| `docs/04-base-jarvis.md` | Antes de alterar código herdado (`bridge/`, `src/`) |
+| `docs/04-base-herdada.md` | Antes de alterar código herdado (`bridge/`, `src/`) |
 | `docs/05-roadmap.md` | Para saber em que fase estamos e o que vem depois |
 | `docs/06-ambiente-mobile.md` | Antes de mexer em `apps/mobile` ou no ambiente Xcode/Android |
 | `docs/adr/` | Decisões tomadas (ADRs). Não contrarie uma ADR aceita sem criar outra |
@@ -53,9 +53,9 @@ detalhe está em `docs/`.
   o "git log" pedido por voz: não há terminal livre), commitar numa branch e
   abrir pull request para a `main`. Commitar e propor merge exigem
   `npm start -- --writes`; merge, push na `main` e `--force` não existem.
-- O código ainda é o fork do JARVIS (`bridge/`, `src/`), já renomeado para
+- O código ainda é o do projeto de origem (`bridge/`, `src/`), já renomeado para
   A.P.O.L.O. e em pt-BR (persona, ativação "Apolo", voz masculina do sistema).
-  O core (`core/`) ainda não existe. Variáveis de ambiente seguem `JARVIS_*`.
+  O core (`core/`) ainda não existe. Variáveis de ambiente seguem `APOLO_*`.
 - **Identidade visual (ADR 0013, revisada em 12/11/2026):** paleta ciano (a de
   sempre), núcleo **Enxame** (esfera de pontos em faixas que giram em sentidos
   alternados, `src/scene/Enxame.tsx`, o mesmo `enxameVertex` no app do iPhone),

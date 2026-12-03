@@ -76,7 +76,7 @@ function prepararClone() {
 
 const ambiente = {
   ...process.env,
-  JARVIS_BRIDGE_PORT: String(PONTE),
+  APOLO_BRIDGE_PORT: String(PONTE),
   PORT: String(PAGINA),
   VITE_BRIDGE_URL: `wss://localhost:${PONTE}`,
   APOLO_AUTODEV_PASTA: pasta,

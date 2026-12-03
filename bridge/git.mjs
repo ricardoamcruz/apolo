@@ -23,7 +23,7 @@ import { historicoDeBranches, proximaFase } from './branches.mjs'
  *
  * O gate de permissões (RNF/ADR 0011) vale aqui pelo mesmo caminho do
  * `chrome.mjs`: as ferramentas que agem só são construídas quando
- * `JARVIS_ALLOW_WRITES=1`. Em modo somente leitura elas não existem, e o
+ * `APOLO_ALLOW_WRITES=1`. Em modo somente leitura elas não existem, e o
  * modelo não tem o que pedir. Ler o estado do repositório continua liberado.
  */
 

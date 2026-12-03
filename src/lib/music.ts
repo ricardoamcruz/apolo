@@ -34,7 +34,7 @@ const missing = new Set<Cue>()
  * whenever it is asked for a level above zero and finds the element paused —
  * which is the right rule for a bed that should be running, and completely
  * wrong for a track that has ENDED, because an ended element is also a paused
- * one. Ducking asks for ambient's level every time JARVIS stops speaking, so
+ * one. Ducking asks for ambient's level every time A.P.O.L.O. stops speaking, so
  * the opening music was being resurrected from the top after every single
  * sentence. It never looped; it was raised from the dead once a turn.
  */
@@ -43,7 +43,7 @@ const ALL: Cue[] = ['boot-music', 'ambient', 'work']
 let enabled = false
 
 /** Resting levels. Music sits well under the voice — it is atmosphere, not a
- *  soundtrack, and JARVIS has to stay intelligible over it. */
+ *  soundtrack, and A.P.O.L.O. has to stay intelligible over it. */
 const LEVEL: Record<Cue, number> = {
   // A deixa de partida é a apresentação falada, não música de fundo, então fica
   // à frente — é para ser ouvida enquanto o reator liga. A trilha ambiente por
@@ -67,7 +67,7 @@ const LEVEL: Record<Cue, number> = {
 
 /**
  * Where each cue currently wants to sit, before ducking. Kept separately from
- * the element volume so the two systems compose: a tool starting while JARVIS
+ * the element volume so the two systems compose: a tool starting while A.P.O.L.O.
  * is speaking brings the work cue in at its ducked level rather than at full,
  * and it rises the rest of the way when he stops.
  */
@@ -234,7 +234,7 @@ export function working(on: boolean) {
   set('work', on ? LEVEL.work : 0, on ? 900 : 1400)
 }
 
-/** Pull the bed down while JARVIS speaks so the voice stays clear. */
+/** Pull the bed down while A.P.O.L.O. speaks so the voice stays clear. */
 export function duck(on: boolean) {
   if (ducked === on) return
   ducked = on

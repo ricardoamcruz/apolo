@@ -47,6 +47,8 @@ vira uma branch nova a partir da `main` (ADR 0016).
 - [ ] Ver a seção "Fase 1 — Core" abaixo: `core/` em TypeScript, `Provider`, host de módulos (com a fachada MCP da A.U.R.O.R.A.)
 
 ### Etapa 6 — Bugs para corrigir
+- [x] **Detalhar uma notícia do bom dia levava minutos (03/12/2026):** a voz chamava o agente de tarefas. Agora `noticias` com acao `detalhar` busca a matéria pela A.U.R.O.R.A. em cerca de 1 s (ADR 0043).
+- [ ] **A passagem do globo para a cidade abria um buraco preto com pontos flutuando (03/12/2026):** um bloco de rua bastava para apagar o globo inteiro, e os pontos caíam do alto. Agora o globo cede na medida do que a cidade já cobre e os pontos se assentam no lugar (`extensoes/atlas/interface.js`). Falta o Ricardo ver no Mac.
 - [x] **CRÍTICO — Não acorda, a voz cai e ninguém explica por quê (03/12/2026):** o Google abria o socket e não confirmava a sessão (50 vezes em 01/12), e cada chamado pelo nome voltava ao mesmo modelo travado, sem nunca tentar a reserva; em espera, a sessão caía por inatividade até 152 vezes por dia. Agora a falha passa ao outro modelo e fica nele, o prazo de confirmação caiu de 12 s para 6 s, um sinal de vida mantém a sessão aberta, o aviso diz de quem é o problema, e `APOLO_CAOS` sabota conexões de propósito para provar a recuperação (`test/caos.test.mjs`, ADR 0042). Falta validar no Mac com `APOLO_CAOS=0.3`.
 - [x] **CRÍTICO — Não sai da `main` para a branch que acabou de criar, e a volta depende de sorte (25/11/2026):** o autodesenvolvimento guardou o item 3.4 na `fase-3.4/aurora-no-bolso` (arquivos sensíveis), e pedido para pô-la no ar, o A.P.O.L.O. não tinha como: a Fênix só aplicava uma alteração recém-feita e voltava à `main`. A voz recorreu a `executar_tarefa`, cujo agente fez `git checkout` na cópia em execução, por baixo da Fênix, e a voz caiu. Corrigido em 26/11/2026 na própria `fase-3.4/aurora-no-bolso` (RF-72, ADR 0038): a Fênix troca de branch nos dois sentidos, com prévia, o sim falado para a de fase, observação e volta sozinha; quedas seguidas numa branch de fase voltam à `main`; o gate nega ao agente de tarefas o Git que muda a cópia no ar; `npm run trocar -- 3.4` faz o mesmo pelo terminal; e o agente do autodesenvolvimento passa a rodar os testes. Falta validar por voz no Mac: "põe a três ponto quatro no ar", testar, "volta para a main"
 - [x] **A voz não volta depois de o Mac ficar sem bateria, e um erro técnico em vermelho na tela (01/12/2026):** a janela do Chrome aberta desde a véspera parou de receber o que o Google mandava: a conexão abria, a configuração ia e nenhuma mensagem voltava, em dois modelos, enquanto a mesma configuração, pelo Node e por um Chrome novo, era confirmada em menos de 1 s. Recarregar a página não cura isso; reabrir a janela cura. A Fênix recarregava em círculos e nunca chegava a reabrir: depois de a ponte reiniciar, o "sem relato" valia como voz boa e zerava os degraus. Agora ele é neutro (`fenix/src/voz.mjs`, coberto em `fenix/test/voz.test.mjs`), e a falha de conexão só mostra o aviso de voz: o motivo técnico fica no log da voz (`src/App.tsx`)
@@ -113,12 +115,12 @@ sobre a ordem das fases abaixo.
 - [ ] **Avisos pelo WhatsApp (RF-65):** P.O.C. com o CallMeBot (`docs/poc/0001-callmebot-whatsapp.md`)
 
 ## Fase 0 — Fundação
-- [x] Analisar o código-base do JARVIS (`04-base-jarvis.md`)
+- [x] Analisar o código-base herdado (`04-base-herdada.md`)
 - [x] Levantar requisitos iniciais (`01-requisitos.md`)
 - [x] Propor arquitetura e contrato de módulos (`02`, `03`)
 - [x] Responder as perguntas principais (base, celular, e-mail, Grok, linguagem)
 - [x] Aprovar as ADRs 0002, 0004 (revisada) e 0005 — 02/11/2026
-- [x] Rodar o JARVIS original neste Mac (linha de base funcionando) — 01/11/2026
+- [x] Rodar o projeto original neste Mac (linha de base funcionando) — 01/11/2026
 - [x] Preparar ambiente mobile (`docs/06-ambiente-mobile.md`) e validar um app "olá" no iPhone (01/11/2026, iPhone 14 Pro Max, build Release assinado com Personal Team)
 - [ ] Validar o mesmo app "olá" no Android (adiado por decisão do Ricardo em 01/11/2026)
 
@@ -131,11 +133,11 @@ sobre a ordem das fases abaixo.
 - [ ] Memória em SQLite (hoje só as preferências de exibição persistem, em arquivo: RF-57; migrar para cá)
 - [ ] Agendador e barramento de eventos
 - [ ] Gateway com token de acesso — **em andamento**: `bridge/gateway.mjs`, porta própria só com o canal, publicada pelo Tailscale (ADR 0019, 06/11/2026). Falta validar fora de casa
-- [ ] Persona A.P.O.L.O em pt-BR; identidade visual básica — **em andamento**: nome, persona e textos da interface em pt-BR feitos (01/11/2026); voz em tempo real speech-to-speech em pt-BR (ADR 0009/0010, 03/11/2026); abertura reduzida à barra de status e aos anéis com o nome, sem o reator e o esquema da armadura herdados do JARVIS (03/11/2026), e depois removida: a página liga sozinha, direto no círculo, como no app (07/11/2026); identidade visual começada (ADR 0013, 05/11/2026): barra lateral direita "SINAL" removida, tipografia e cor em tokens no `:root`, marca própria no favicon, `__jarvis` → `__apolo` no console. Faltam as fontes locais (sem o Google Fonts), a decisão da paleta, a geometria do núcleo 3D, o painel de status (RF-12) e as variáveis `JARVIS_*`
+- [ ] Persona A.P.O.L.O em pt-BR; identidade visual básica — **em andamento**: nome, persona e textos da interface em pt-BR feitos (01/11/2026); voz em tempo real speech-to-speech em pt-BR (ADR 0009/0010, 03/11/2026); abertura reduzida à barra de status e aos anéis com o nome, sem o reator e o esquema da armadura herdados do projeto de origem (03/11/2026), e depois removida: a página liga sozinha, direto no círculo, como no app (07/11/2026); identidade visual começada (ADR 0013, 05/11/2026): barra lateral direita "SINAL" removida, tipografia e cor em tokens no `:root`, marca própria no favicon, `__apolo` no console. Faltam as fontes locais (sem o Google Fonts), a decisão da paleta, a geometria do núcleo 3D, o painel de status (RF-12) e as variáveis `APOLO_*`
 - [ ] Painel de status (módulos, provedor, consumo) — **em andamento**: aba SISTEMAS sob demanda, com o C.O.R.E. e a cor de alerta contrastante (ADR 0018, RF-56, 06/11/2026). Falta validar o pedido por voz e somar provedor e consumo
 
 ## Fase 2 — Voz e celular
-- [ ] Autodesenvolvimento por voz e chat, com teste, aprovação e rollback para a `main` (ADR 0011, ADR 0015, RF-15) — **em andamento**: implementado e testado; o `.env.local` passou a ser lido antes de qualquer módulo que leia configuração (`bridge/env.mjs`), então `APOLO_AUTODEV_*` e `JARVIS_MODEL` valem nesse arquivo, e não só no terminal (03/11/2026); falta validar por voz no navegador
+- [ ] Autodesenvolvimento por voz e chat, com teste, aprovação e rollback para a `main` (ADR 0011, ADR 0015, RF-15) — **em andamento**: implementado e testado; o `.env.local` passou a ser lido antes de qualquer módulo que leia configuração (`bridge/env.mjs`), então `APOLO_AUTODEV_*` e `APOLO_MODEL` valem nesse arquivo, e não só no terminal (03/11/2026); falta validar por voz no navegador
 - [x] Voz pt-BR gratuita em tempo real — speech-to-speech pelo Gemini Live, OpenAI como opção (ADR 0009 e 0010, 03/11/2026)
 - [ ] Palavra de ativação "Apolo" — **em andamento**: no PC, pela Web Speech API do navegador, só em espera (ADR 0017, 06/11/2026). Falta validar por voz e levar ao celular
 - [x] Voz no app de celular com a mesma credencial da ponte, pelo canal autenticado — sessão aberta com o Google a partir da WebView (ADR 0019, 06/11/2026); validada no iPhone pelo Ricardo (07/11/2026)

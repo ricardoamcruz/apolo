@@ -14,7 +14,7 @@ audience can see it (a description box is fine).
 
 A tabela acima estava errada para `boot-music.mp3`: o arquivo herdado do fork
 não era *Impact Prelude*, e sim a fala "Allow me to introduce myself. I am
-JARVIS…" do filme *Homem de Ferro* (provável conteúdo protegido da
+a I.A.…" de um filme de super-herói (provável conteúdo protegido da
 Marvel/Disney). Foi removido em 02/11/2026. A apresentação agora é falada pela voz do sistema
 (`INTRO` em `src/App.tsx`); a intro musical personalizada é o RF-55.
 
@@ -35,7 +35,7 @@ http://creativecommons.org/licenses/by/4.0/
 ## Why not the actual Iron Man score
 
 Disney/Marvel run one of the most aggressive Content ID operations on YouTube.
-Real film score or JARVIS dialogue in an upload means a near-certain claim,
+Real film score or film dialogue in an upload means a near-certain claim,
 demonetisation, or a strike — on a video whose whole point is to be seen. These
 tracks are in the same register and cost you a line of text instead.
 

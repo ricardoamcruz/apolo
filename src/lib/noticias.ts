@@ -12,6 +12,8 @@ export type PedidoDosTemas = {
   incluir?: { nome: string; busca: string }
   porTema?: number
   restaurar?: boolean
+  /** Uma notícia em detalhe: o título, ou parte dele (docs/adr/0043). */
+  detalhar?: string
 }
 
 /** O pedido, ou uma frase para a voz dizer quando falta o essencial. */
@@ -33,6 +35,10 @@ export function pedidoDosTemas(args: Record<string, unknown>): PedidoDosTemas | 
     }
     case 'padrao':
       return { restaurar: true }
+    case 'detalhar': {
+      const titulo = String(args.titulo ?? '').trim()
+      return titulo ? { detalhar: titulo } : 'Diga qual notícia ele quer em detalhe: o título ou parte dele.'
+    }
     default:
       return `Ação desconhecida: ${acao || 'nenhuma'}.`
   }

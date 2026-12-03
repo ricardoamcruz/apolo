@@ -115,7 +115,7 @@ async function branchProblematicaVoltaAMain(modo) {
 
 /** O ambiente do teste, sem nada da Fênix ou do A.P.O.L.O. que esteja rodando este teste. */
 function ambiente(extra) {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(FENIX_|JARVIS_|APOLO_|HERMES_)/.test(k)))
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(FENIX_|APOLO_|HERMES_)/.test(k)))
   return { ...env, ...extra }
 }
 

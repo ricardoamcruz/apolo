@@ -5,7 +5,7 @@
 
 ## Contexto
 A aba SISTEMAS ficava sempre na tela e listava cada servidor MCP, herança do
-JARVIS. Só que `apolo`, `apolo_ui`, `apolo_git` e os demais são partes de um
+projeto de origem. Só que `apolo`, `apolo_ui`, `apolo_git` e os demais são partes de um
 assistente só. Falhas sumiam: a ponte filtrava os servidores com problema, então
 nada avisava que algo havia quebrado. E a interface muda de cor, então um vermelho
 fixo desapareceria justamente quando ela estivesse vermelha.

@@ -15,7 +15,7 @@ import { query } from '@anthropic-ai/claude-agent-sdk'
 import { join } from 'node:path'
 import { comandoPermitido, escritaPermitida, leituraPermitida, leiturasNegadas } from './politica.mjs'
 
-const MODELO = process.env.APOLO_AUTODEV_MODELO ?? process.env.JARVIS_MODEL ?? 'claude-opus-5'
+const MODELO = process.env.APOLO_AUTODEV_MODELO ?? process.env.APOLO_MODEL ?? 'claude-opus-5'
 const ESFORCO = process.env.APOLO_AUTODEV_ESFORCO ?? 'high'
 const MAX_TURNOS = Number(process.env.APOLO_AUTODEV_TURNOS ?? 80)
 const ORCAMENTO_USD = Number(process.env.APOLO_AUTODEV_ORCAMENTO_USD ?? 10)

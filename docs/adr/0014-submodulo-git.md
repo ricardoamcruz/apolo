@@ -25,7 +25,7 @@ muda").
    processo (`navegador.mjs`, `chrome.mjs`); quando o host de módulos existir
    (Fase 1), vira o módulo `git` com manifesto, sem mudança de contrato.
 2. **O gate pelo mesmo caminho do navegador: construção.** `gitServer()` só cria
-   `git_commit` e `git_pull_request` quando `JARVIS_ALLOW_WRITES=1`
+   `git_commit` e `git_pull_request` quando `APOLO_ALLOW_WRITES=1`
    (`npm start -- --writes`). Sem isso as ferramentas não existem e não há o que
    pedir; ler o estado do repositório continua liberado, porque ler não muda nada.
    Decidir pelo nome, como o gate faz com os servidores MCP de terceiros, erraria

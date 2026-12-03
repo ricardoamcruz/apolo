@@ -60,7 +60,7 @@ async function ponteSobe(pasta) {
   const { PATH, HOME } = process.env
   const filho = spawn(process.execPath, ['bridge/server.mjs'], {
     cwd: pasta,
-    env: { PATH, HOME, JARVIS_BRIDGE_PORT: String(porta) },
+    env: { PATH, HOME, APOLO_BRIDGE_PORT: String(porta) },
     stdio: ['ignore', 'ignore', 'pipe'],
   })
   let erros = ''

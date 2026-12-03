@@ -4,12 +4,12 @@
 do Ricardo. Ele conversa por voz em tempo real, no PC e no iPhone, e tem uma
 interface holográfica.
 
-A ideia vem do JARVIS e da I.A. de *Horizon Zero Dawn*: um **core** pequeno e
+A ideia vem da I.A. de *Horizon Zero Dawn*: um **core** pequeno e
 confiável que cresce por **módulos plugáveis**. Visão e princípios em
 [`docs/00-visao.md`](docs/00-visao.md).
 
-> **Estado:** a Fase 0 (fundação) está concluída. O que se usa hoje é o fork do
-> JARVIS, já em pt-BR, com voz, app do iPhone e autodesenvolvimento. O `core/` da
+> **Estado:** a Fase 0 (fundação) está concluída. O que se usa hoje é o código herdado,
+> já em pt-BR, com voz, app do iPhone e autodesenvolvimento. O `core/` da
 > Fase 1 ainda não existe. Ver [`docs/05-roadmap.md`](docs/05-roadmap.md).
 
 ## Como funciona
@@ -219,7 +219,7 @@ processando, lilás executando script, vermelho codificando e azul claro em espe
 | [`docs/01-requisitos.md`](docs/01-requisitos.md) | requisitos `RF-*` e `RNF-*`, com status |
 | [`docs/02-arquitetura.md`](docs/02-arquitetura.md) | core, provedores de IA, canais e voz |
 | [`docs/03-modulos.md`](docs/03-modulos.md) | contrato dos módulos plugáveis |
-| [`docs/04-base-jarvis.md`](docs/04-base-jarvis.md) | o código herdado do JARVIS |
+| [`docs/04-base-herdada.md`](docs/04-base-herdada.md) | o código herdado do projeto de origem |
 | [`docs/05-roadmap.md`](docs/05-roadmap.md) | fases e backlog da próxima versão |
 | [`docs/06-ambiente-mobile.md`](docs/06-ambiente-mobile.md) | Xcode, iPhone, Tailscale e o app |
 | [`docs/adr/`](docs/adr/README.md) | as 41 decisões de arquitetura (ADRs) |
@@ -258,4 +258,4 @@ Cada versão é uma branch `fase-x.y/<nome>` integrada à `main` por pull reques
 
 ## Licença
 
-MIT. Derivado do projeto open source J.A.R.V.I.S., de Aditya Dewaskar (ver `LICENSE`).
+MIT. Derivado de um projeto open source de Aditya Dewaskar (ver `LICENSE`).

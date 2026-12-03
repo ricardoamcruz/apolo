@@ -2,7 +2,7 @@
 
 | ADR | Título | Status |
 |---|---|---|
-| 0001 | Evoluir o fork do JARVIS em vez de reescrever | aceita |
+| 0001 | Evoluir o código herdado em vez de reescrever | aceita |
 | 0002 | Multi-IA por interface `Provider` + roteador | aceita |
 | 0003 | Grok como provedor opcional (API paga) | aceita |
 | 0004 | Voz gratuita e local por padrão (revisada) | substituída por 0009 |
@@ -44,6 +44,7 @@
 | 0040 | O modo noturno | aceita |
 | 0041 | Protocolo Â.N.C.O.R.A., e a Fênix que renasce no código novo | aceita |
 | 0042 | Voz firme: o modelo que responde, o sinal de vida e o caos | aceita |
+| 0043 | A notícia em detalhe, em segundos | aceita |
 
 ## Em aberto
 

@@ -92,7 +92,7 @@ Fase: ver `05-roadmap.md`.
 
 ## Decisões do usuário (01/11/2026)
 
-- Evoluir o fork do JARVIS (ADR 0001, aceita).
+- Evoluir o código de origem (ADR 0001, aceita).
 - Celular por **app nativo** em React Native + Expo; foco **iPhone**, compatível com Android (ADR 0006).
 - Core em **TypeScript** (ADR 0007).
 - E-mail e agenda: **Google e Microsoft**.

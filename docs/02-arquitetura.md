@@ -58,7 +58,7 @@ apolo/
 └── bridge/                  código herdado, migrado aos poucos para core/
 ```
 
-A migração é **incremental**: o JARVIS continua funcionando enquanto `bridge/`
+A migração é **incremental**: o código herdado continua funcionando enquanto `bridge/`
 é desmontado em `core/`. Ver ADR 0001.
 
 ## Multi-IA (ADR 0002)
@@ -156,7 +156,7 @@ cobram isso. O protocolo de cada um está no README da pasta.
 `bridge/git.mjs` expõe as ferramentas `git_*` sobre o repositório do próprio
 A.P.O.L.O.: `git_status` e `git_diff` leem; `git_commit` guarda o trabalho
 pendente numa branch e `git_pull_request` propõe o merge para a `main`. As duas
-últimas só existem com `JARVIS_ALLOW_WRITES=1` — o gate acontece na construção
+últimas só existem com `APOLO_ALLOW_WRITES=1` — o gate acontece na construção
 do servidor, como no `chrome.mjs`.
 
 Não há merge, push na `main`, `--force` nem rebase: o merge é do Ricardo. A

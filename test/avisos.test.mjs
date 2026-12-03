@@ -86,7 +86,17 @@ test('mudar os temas por voz vale no computador e no celular', () => {
     const declaracoes = geminiSetup({ celular }).tools[0].functionDeclarations
     const noticias = declaracoes.find((f) => f.name === 'noticias')
     assert.ok(noticias, celular ? 'celular' : 'PC')
-    assert.deepEqual(noticias.parameters.properties.acao.enum, ['listar', 'tirar', 'incluir', 'quantidade', 'padrao'])
+    assert.deepEqual(noticias.parameters.properties.acao.enum, ['detalhar', 'listar', 'tirar', 'incluir', 'quantidade', 'padrao'])
   }
   assert.match(geminiSetup().systemInstruction.parts[0].text, /tira games do bom dia/)
+})
+
+test('detalhar uma notícia vai pela A.U.R.O.R.A., em segundos, nunca pelo agente de tarefas (ADR 0043)', () => {
+  const texto = geminiSetup().systemInstruction.parts[0].text
+  assert.match(texto, /acao "detalhar"/)
+  // A lista do que vai por executar_tarefa não pode voltar a citar notícias.
+  const braco = texto.slice(texto.indexOf('- executar_tarefa: o seu braço'), texto.indexOf('- executar_tarefa: o seu braço') + 300)
+  assert.doesNotMatch(braco, /notícia/)
+  assert.deepEqual(pedidoDosTemas({ acao: 'detalhar', titulo: ' Copom mantém a Selic ' }), { detalhar: 'Copom mantém a Selic' })
+  assert.equal(typeof pedidoDosTemas({ acao: 'detalhar' }), 'string')
 })

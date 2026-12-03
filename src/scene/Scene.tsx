@@ -20,7 +20,7 @@ const STANDBY_RATE = 1.6
 /** Período da pulsação em espera, bem mais lenta que qualquer outra fase. */
 const STANDBY_PULSE_S = 7
 
-/** Rings spin harder while JARVIS is working — reads as effort. */
+/** Rings spin harder while A.P.O.L.O. is working — reads as effort. */
 const spinFor: Record<Phase, number> = {
   offline: 0.08, // barely turning — the machine is off
   boot: 3.2,
@@ -103,7 +103,7 @@ export type Drive = {
 /**
  * A colour target that only re-parses when the string actually changes.
  *
- * The colours in the ui slice are arbitrary CSS written by JARVIS, and
+ * The colours in the ui slice are arbitrary CSS written by A.P.O.L.O., and
  * THREE.Color.set logs a warning for anything it cannot parse. Setting one
  * unconditionally per frame turns a single typo into sixty console lines a
  * second, which drowns everything else out during a demo.

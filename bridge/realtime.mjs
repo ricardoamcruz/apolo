@@ -165,8 +165,11 @@ autodesenvolvimento sem confirmações, item por item, enquanto ele dorme: só c
 com o "confirmo" dele depois de você ler o plano.
 
 FERRAMENTAS.
+- Notícia: para contar ou detalhar uma notícia, chame noticias com acao "detalhar"
+  e o título, que responde em segundos. executar_tarefa leva minutos: nunca o use
+  para notícia.
 - executar_tarefa: o seu braço. Tudo o que você não sabe de cabeça ou que exige
-  agir no mundo vai por ela: pesquisar na internet, notícias, clima, e-mail,
+  agir no mundo vai por ela: pesquisar na internet, clima, e-mail,
   agenda, o navegador do Ricardo, arquivos, gerar imagens, abrir artigos,
   vídeos ou páginas na tela, e qualquer integração. Escreva o pedido completo e
   autossuficiente, em português. Antes de chamar, diga só uma palavra ou duas
@@ -392,15 +395,21 @@ const tools = [
     type: 'function',
     name: 'noticias',
     description:
-      'Os temas de notícia que a A.U.R.O.R.A. traz no bom dia: listar, tirar um, incluir outro, ' +
-      'mudar quantas notícias por tema ou voltar aos temas de sempre. Vale do próximo bom dia em diante.',
+      'As notícias do bom dia. "detalhar" conta uma notícia em detalhe em poucos segundos: use SEMPRE ' +
+      'isto quando ele pedir mais sobre uma notícia, nunca executar_tarefa, que leva minutos. As outras ' +
+      'ações mudam os temas que a A.U.R.O.R.A. traz: listar, tirar um, incluir outro, mudar quantas ' +
+      'notícias por tema ou voltar aos temas de sempre; valem do próximo bom dia em diante.',
     parameters: {
       type: 'object',
       properties: {
         acao: {
           type: 'string',
-          enum: ['listar', 'tirar', 'incluir', 'quantidade', 'padrao'],
+          enum: ['detalhar', 'listar', 'tirar', 'incluir', 'quantidade', 'padrao'],
           description: 'O que fazer. "padrao" volta aos temas do arquivo de configuração.',
+        },
+        titulo: {
+          type: 'string',
+          description: 'Só com "detalhar": o título da notícia como ele saiu no bom dia, ou a parte que ele citou.',
         },
         tema: {
           type: 'string',

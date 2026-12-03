@@ -420,6 +420,7 @@ export async function ativar(apolo) {
     fila.sort((a, b) => Math.hypot(a.x - meioX, a.y - meioY) - Math.hypot(b.x - meioX, b.y - meioY))
     // O zoom anterior só sai quando o novo cobriu a tela (ou demorou): sem buracos.
     const prontos = [...precisa].filter((k) => blocos.get(k)?.pontos).length
+    cobertura = precisa.size ? prontos / precisa.size : 0
     const cobriu = prontos >= precisa.size * 0.8 || relogio - zMudouEm > 2.5
     for (const b of blocos.values()) {
       if (precisa.has(b.chave)) continue
@@ -982,6 +983,8 @@ export async function ativar(apolo) {
   let relogio = 0
   let ultimaEscolha = 0
   let cidadeAlfa = 0
+  /** Quanto da tela a cidade já cobre (0 a 1): o globo só cede o lugar nessa medida. */
+  let cobertura = 0
   let rodando = false
   const qx = new THREE.Quaternion()
   const qy = new THREE.Quaternion()
@@ -1189,7 +1192,7 @@ export async function ativar(apolo) {
         }
       } else {
         b.alfa = Math.min(1, b.alfa + dt / 0.3)
-        b.chegada = Math.min(1, b.chegada + dt / 1.3)
+        b.chegada = Math.min(1, b.chegada + dt / 0.6)
         cidadeNaTela++
       }
       const u = b.material.uniforms
@@ -1198,7 +1201,9 @@ export async function ativar(apolo) {
       u.uTime.value = relogio
     }
     if (!querCidade && !blocos.size && ancoraVetor && km > CIDADE_SOME_KM * 3) ancoraVetor = null
-    const temCidade = cidadeNaTela > 0 ? cidadeAlfa : 0
+    // O globo só cede o que a cidade já cobre: um bloco sozinho não apaga o mundo, e a
+    // tela nunca fica um buraco preto com uns pontos soltos (03/12/2026).
+    const temCidade = cidadeNaTela > 0 ? cidadeAlfa * THREE.MathUtils.smoothstep(cobertura, 0.4, 0.9) : 0
 
     // De longe, a camada leve; de perto, a densa. Perto, o outro lado do mundo some.
     const longe = THREE.MathUtils.smoothstep(vista.d, 1.42, 1.85)
@@ -1215,8 +1220,9 @@ export async function ativar(apolo) {
     }
     matTerra.uniforms.uAlfa.value = longe * surgir
     // Com a cidade na tela, os pontos grossos do globo dão lugar a ela.
-    matPerto.uniforms.uAlfa.value = (1 - longe) * surgir * (1 - 0.85 * temCidade)
-    matMar.uniforms.uAlfa.value = 0.16 * (0.4 + 0.6 * fundo) * surgir * (1 - temCidade)
+    // Fica um fundo do globo sob as ruas: elas se assentam sobre o mapa, não no vazio.
+    matPerto.uniforms.uAlfa.value = (1 - longe) * surgir * (1 - 0.7 * temCidade)
+    matMar.uniforms.uAlfa.value = 0.16 * (0.4 + 0.6 * fundo) * surgir * (1 - 0.75 * temCidade)
     pontosTerra.visible = longe > 0.01
     pontosPerto.visible = longe < 0.99 && montagem > 0.9
     matAr.uniforms.uColor.value.copy(cor.interface)
@@ -1419,10 +1425,11 @@ const VERTEX_CIDADE = /* glsl */ `
   void main() {
     float k = clamp(uChegada * 1.6 - aSeed * 0.6, 0.0, 1.0);
     float e = k * k * (3.0 - 2.0 * k);
+    // Um assentar curto, quase no lugar: subir de longe virava um enxame boiando no escuro.
     vec3 inicio = position + vec3(
-      (acaso(aSeed * 91.7) - 0.5) * uEscala * 0.5,
-      (acaso(aSeed * 37.3) - 0.5) * uEscala * 0.5,
-      (0.35 + acaso(aSeed * 13.1) * 0.65) * uEscala);
+      (acaso(aSeed * 91.7) - 0.5) * uEscala * 0.03,
+      (acaso(aSeed * 37.3) - 0.5) * uEscala * 0.03,
+      acaso(aSeed * 13.1) * uEscala * 0.05);
     vec3 p = mix(inicio, position, e);
     float c = aClasse;
     // 0 expressa, 1 principal, 2 secundária, 3 terciária, 4 rua, 5 serviço, 6 água, 7 córrego, 8 parque, 9 trilho

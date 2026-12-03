@@ -33,7 +33,7 @@ function receita(dir = pasta()) {
     cwd: '/x',
     saida: join(dir, 'fenix.log'),
     registro: join(dir, 'renascimentos.log'),
-    limpar: ['JARVIS_ALLOW_WRITES', 'FENIX_TOKEN'],
+    limpar: ['APOLO_ALLOW_WRITES', 'FENIX_TOKEN'],
   }
 }
 
@@ -136,7 +136,7 @@ test('a Fênix nova não herda o que a antiga pôs no ambiente', () => {
     FENIX_PID: '4242',
     FENIX_RENASCER: '{}',
     FENIX_TOKEN: 'da antiga',
-    JARVIS_ALLOW_WRITES: '1',
+    APOLO_ALLOW_WRITES: '1',
     FENIX_PASTA: '/do/terminal',
   })
   assert.deepEqual(env, { PATH: '/bin', GEMINI_API_KEY: 'do terminal', FENIX_PASTA: '/do/terminal', FENIX_RENASCIDA: '1' })

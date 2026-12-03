@@ -229,6 +229,10 @@ quebradas, com a ADR de cada decisão. Leia a seção da área antes de mexer ne
   do Ricardo (`minha_localizacao`, terceira cor de `src/lib/cor.ts`) só sai de
   `apolo.localizacao()`, que confere a fala dele como a câmera; a coordenada nunca vai
   na resposta à voz.
+  `destacar` desenha o contorno de uma região (Nominatim, `polygon_geojson`) ou um raio
+  (`raio_km`) com o traço de pontos (`criarTraco`). Cidade marcada enquadra a ~130 km, já
+  com as ruas; os pontos do globo somem com o zoom (`GLOBO_CHEIO_KM` → `GLOBO_SOME_KM`)
+  e as ruas chegam abaixo de `CIDADE_SOME_KM`: mexeu nisso, confira com fotos.
 
 ## Autonomia: Git, autodesenvolvimento, versões e pânico
 

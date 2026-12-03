@@ -10,7 +10,7 @@
     {
       "nome": "mapa",
       "permissao": "livre",
-      "descricao": "O globo do A.T.L.A.S.: o núcleo vira um globo de pontos e marca lugares no mundo, até o nível das ruas de um bairro. Use para \"onde fica\", \"marque\", \"mostre no mapa\", para mostrar no mapa os lugares de uma resposta ou pesquisa e para \"onde eu estou\". Devolve o que foi marcado e o que não foi encontrado.",
+      "descricao": "O globo do A.T.L.A.S.: o núcleo vira um globo de pontos e marca ou destaca lugares no mundo, até o nível das ruas. Use para \"onde fica\", \"marque\", \"mostre no mapa\", \"destaque\" (o contorno de um país, estado, cidade ou bairro, ou um raio em volta de um ponto), para mostrar no mapa os lugares de uma resposta ou pesquisa e para \"onde eu estou\". Devolve o que foi marcado e o que não foi encontrado.",
       "parametros": {
         "type": "object",
         "properties": {
@@ -19,6 +19,7 @@
             "enum": [
               "marcar",
               "acrescentar",
+              "destacar",
               "minha_localizacao",
               "limpar",
               "abrir",
@@ -27,11 +28,11 @@
               "aproximar",
               "afastar"
             ],
-            "description": "\"marcar\" troca os marcadores pelos lugares dados e enquadra todos; \"acrescentar\" soma aos que já estão. \"minha_localizacao\" marca onde o Ricardo está (só quando ele pedir, com as palavras dele). \"limpar\" tira os marcadores e mostra o globo inteiro. \"fechar\" devolve o núcleo. \"enquadrar\" volta a mostrar todos os marcadores; \"aproximar\" e \"afastar\" mudam o zoom."
+            "description": "\"marcar\" troca os marcadores pelos lugares dados e enquadra todos; \"acrescentar\" soma aos que já estão. \"destacar\" desenha o contorno das regiões dadas (ou um círculo de raio_km em volta de um ponto) e não mexe nos marcadores. \"minha_localizacao\" marca onde o Ricardo está (só quando ele pedir, com as palavras dele). \"limpar\" tira os marcadores e os destaques e mostra o globo inteiro. \"fechar\" devolve o núcleo. \"enquadrar\" volta a mostrar todos os marcadores; \"aproximar\" e \"afastar\" mudam o zoom."
           },
           "locais": {
             "type": "array",
-            "description": "Com \"marcar\" ou \"acrescentar\": os lugares, até 25. Sempre com o país (e o estado, no Brasil), como \"Assunção, Paraguai\" ou \"Campinas, São Paulo, Brasil\": nomes se repetem pelo mundo. O A.T.L.A.S. busca a coordenada.",
+            "description": "Com \"marcar\", \"acrescentar\" ou \"destacar\": os lugares, até 25. Sempre com o país (e o estado, no Brasil), como \"Assunção, Paraguai\" ou \"Campinas, São Paulo, Brasil\": nomes se repetem pelo mundo. O A.T.L.A.S. busca a coordenada.",
             "items": {
               "type": "object",
               "properties": {
@@ -67,6 +68,10 @@
           "categoria": {
             "type": "string",
             "description": "Com \"marcar\": o que os lugares são, no plural, como \"cafeterias\" ou \"capitais\". Aparece quando vários ficam juntos na tela (\"5 cafeterias\")."
+          },
+          "raio_km": {
+            "type": "number",
+            "description": "Só com \"destacar\": desenha um círculo deste raio, em quilômetros, em volta de cada lugar, em vez do contorno da região."
           }
         },
         "required": [

@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { criarNoite, horaDeParar, itensDoTexto, relatorioDaNoite } from '../bridge/autodev/noite.mjs'
+import { criarNoite, horaDeParar, itensDoGrupo, itensDoTexto, relatorioDaNoite } from '../bridge/autodev/noite.mjs'
 import { TRAVAS_DA_NOITE, travasTocadas } from '../bridge/autodev/politica.mjs'
 
 const esperar = async (cond, ms = 3000) => {
@@ -24,11 +24,12 @@ const esperar = async (cond, ms = 3000) => {
  * trabalho, na ordem: 'entra' (fica de pé e é aprovado), 'quebra' (a Fênix volta),
  * 'trava' (toca o que a noite não muda).
  */
-function montar({ roteiro = [], ancora = false, podeEnviar = true, fenixOk = true } = {}) {
+function montar({ roteiro = [], ancora = false, podeEnviar = true, fenixOk = true, backlog } = {}) {
   let estado = { ligado: true, fase: 'ocioso' }
   let noAr = 'main'
   let seq = 0
   const pedidos = []
+  const limites = []
   const prs = []
   const fenix = []
   let noite
@@ -38,9 +39,10 @@ function montar({ roteiro = [], ancora = false, podeEnviar = true, fenixOk = tru
   }
   const autodev = {
     estado: () => estado,
-    async acao(acao, { pedido } = {}) {
+    async acao(acao, { pedido, limites: l } = {}) {
       if (acao === 'propor') {
         pedidos.push(pedido)
+        limites.push(l)
         mudar({ fase: 'proposto', id: `t${++seq}`, pedido })
         return { ok: true, mensagem: 'Proposta registrada.' }
       }
@@ -74,7 +76,7 @@ function montar({ roteiro = [], ancora = false, podeEnviar = true, fenixOk = tru
   noite = criarNoite({
     arquivo,
     autodev,
-    backlog: async () => [{ id: '1.3', etapa: 'Etapa 1', texto: 'Popup que não fecha' }],
+    backlog: backlog ?? (async () => [{ id: '1.3', etapa: 'Etapa 1', texto: 'Popup que não fecha' }]),
     pedidoDaTarefa: (i) => `Faça o item ${i.id}: ${i.texto}`,
     fenix: async (msg) => (fenix.push(msg), { ok: fenixOk, mensagem: fenixOk ? 'ok' : 'não' }),
     fenixConectada: () => true,
@@ -89,7 +91,7 @@ function montar({ roteiro = [], ancora = false, podeEnviar = true, fenixOk = tru
     pausaMs: 5,
     log: () => {},
   })
-  return { noite, pedidos, prs, fenix, avisos, arquivo, autodev: () => estado, voltarParaAMain: () => (noAr = 'main') }
+  return { noite, pedidos, limites, prs, fenix, avisos, arquivo, autodev: () => estado, voltarParaAMain: () => (noAr = 'main') }
 }
 
 test('a hora de parar: 06:30 por padrão, sempre no futuro', () => {
@@ -180,4 +182,47 @@ test('se a Fênix voltar à main de madrugada (quedas seguidas), a noite para e 
   if (n.itens[1].status === 'esperando') assert.match(n.motivoDoFim, /deixou de ser a da noite/)
   assert.equal(m.prs.length, 1)
   assert.equal(m.prs[0].branch, 'fase-3.7/noite-boa')
+})
+
+const FASE_4 = [
+  { id: '1.3', etapa: 'Etapa 1 — Validar', texto: 'Popup que não fecha' },
+  { id: '9.1', etapa: 'Etapa 9 — Fase 4.0: o mapa que navega', texto: 'Apis com chave nas extensões' },
+  { id: '9.2', etapa: 'Etapa 9 — Fase 4.0: o mapa que navega', texto: 'Rotas no A.T.L.A.S.' },
+]
+
+test('uma fase ou etapa inteira do backlog vira os itens dela, na ordem', () => {
+  assert.deepEqual(itensDoGrupo('fase 4.0', FASE_4).map((i) => i.id), ['9.1', '9.2'])
+  assert.deepEqual(itensDoGrupo('fase-4,0', FASE_4).map((i) => i.id), ['9.1', '9.2'])
+  assert.deepEqual(itensDoGrupo('a etapa 9', FASE_4).map((i) => i.id), ['9.1', '9.2'])
+  assert.deepEqual(itensDoGrupo('fase 4.1', FASE_4), [])
+  assert.equal(itensDoGrupo('9.1', FASE_4), null, 'um item só segue pelo número')
+  assert.equal(itensDoGrupo('faseado demais', FASE_4), null)
+})
+
+test('"inicia a fase 4.0 sem limite de turnos": a etapa inteira, sem teto de voltas e com o prazo da noite', async () => {
+  const m = montar({ roteiro: ['entra', 'entra'], backlog: async () => FASE_4 })
+  const plano = await m.noite.acao('planejar', { itens: 'fase 4.0', sem_limite: true })
+  assert.equal(plano.ok, true)
+  assert.match(plano.mensagem, /2 itens — 1\) 9\.1: Apis.*2\) 9\.2: Rotas/)
+  assert.match(plano.mensagem, /sem limite de voltas/)
+  await m.noite.acao('comecar')
+  await esperar(() => m.limites.length >= 1)
+  assert.equal(m.limites[0].semLimite, true)
+  assert.ok(m.limites[0].prazoMs >= 10 * 60_000, 'o prazo do item vai até a hora de parar')
+  await m.noite.acao('parar')
+})
+
+test('sem pedir, a noite segue com o teto de voltas de sempre', async () => {
+  const m = montar({ backlog: async () => FASE_4 })
+  const plano = await m.noite.acao('planejar', { itens: 'etapa 9' })
+  assert.doesNotMatch(plano.mensagem, /sem limite/)
+  await m.noite.acao('comecar')
+  await esperar(() => m.limites.length >= 1)
+  assert.equal(m.limites[0], undefined)
+  await m.noite.acao('parar')
+})
+
+test('uma fase sem itens abertos não planeja nada', async () => {
+  const m = montar({ backlog: async () => FASE_4 })
+  assert.match((await m.noite.acao('planejar', { itens: 'fase 5.0' })).mensagem, /Não há itens abertos/)
 })

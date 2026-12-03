@@ -28,8 +28,9 @@ detalhe está em `docs/`.
   Próxima: **Fase 1 — Core**. Ver `docs/05-roadmap.md`.
 - **Fase 2 encerrada (17/11/2026, decisão do Ricardo):** a última branch dela foi
   `fase-2.10/lapidacao`. A Fase 3 começou com `fase-3.1/terra-a-vista` (a pedido
-  dele, já em 3.1); a atual é `fase-3.8/pulso-firme`, e a próxima,
-  `fase-3.9/<nome-criativo>` (ADR 0016).
+  dele, já em 3.1); a última é `fase-3.8/pulso-firme`. **A Fase 4 começa em
+  `fase-4.0/<nome-criativo>`** (decisão do Ricardo, 03/12/2026, ADR 0045): o backlog
+  dela é a Etapa 8 do roadmap, o que a 3.7 deixou, feito pelo modo noturno.
 - **Pendências em etapas:** o que está aberto fica em "Pendências em etapas", no
   topo de `docs/05-roadmap.md` (08/11/2026): validar, Horizon, contexto e
   comunicação, o que está bloqueado e a Fase 1. Comece por lá.

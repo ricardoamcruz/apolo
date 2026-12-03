@@ -32,6 +32,11 @@ Texto de abertura.
 ### Etapa 3 — Tudo feito
 - [x] nada aberto
 
+### Etapa 4 — Fase 4.0: com contexto
+O código de partida está na tag \`x\`.
+
+- [ ] **Item com contexto:** fazer
+
 ## Próxima versão
 - [ ] **fora da seção**
 `
@@ -40,6 +45,7 @@ test('roadmap: só itens abertos da seção de pendências, com o título curto'
   assert.deepEqual(pendenciasDoRoadmap(ROADMAP), [
     { etapa: 'Etapa 1 — Validar', total: 2, itens: ['Bom dia por voz (RF-55)', 'Revogar a senha de app'] },
     { etapa: 'Etapa 2 — Visual', total: 1, itens: ['Página de comparação com 2 paletas'] },
+    { etapa: 'Etapa 4 — Fase 4.0: com contexto', total: 1, itens: ['Item com contexto'] },
   ])
 })
 
@@ -56,8 +62,10 @@ test('backlog: cada item aberto ganha o número da etapa e a posição nela, con
       ['1.1', 'Bom dia por voz (RF-55)'],
       ['1.3', 'Revogar a senha de app'],
       ['2.1', 'Página de comparação com 2 paletas'],
+      ['4.1', 'Item com contexto'],
     ],
   )
+  assert.equal(itens[0].contexto, undefined, 'etapa sem texto de abertura')
   assert.equal(itens[0].etapa, 'Etapa 1 — Validar')
   assert.equal(itens[0].texto, 'Bom dia por voz (RF-55): dizer "bom dia" no PC')
   assert.deepEqual(backlogDoRoadmap('# nada'), [])
@@ -66,7 +74,7 @@ test('backlog: cada item aberto ganha o número da etapa e a posição nela, con
 test('backlog em voz: número e título, e um limite para não virar discurso', () => {
   const itens = backlogDoRoadmap(ROADMAP)
   assert.match(textoDoBacklog(itens), /1\.1 Bom dia por voz \(RF-55\); 1\.3 Revogar a senha de app; 2\.1/)
-  assert.match(textoDoBacklog(itens, 1), /e mais 2\.$/)
+  assert.match(textoDoBacklog(itens, 1), /e mais 3\.$/)
   assert.match(textoDoBacklog([]), /não tem itens abertos/)
 })
 
@@ -75,6 +83,23 @@ test('o pedido de uma tarefa leva o item inteiro e o jeito de trabalhar do chat'
   const pedido = pedidoDaTarefa(item)
   assert.match(pedido, /^Faça o item 1\.1 do backlog, em docs\/05-roadmap\.md \("Etapa 1 — Validar"\): Bom dia por voz/)
   for (const parte of ['AGENTS.md', 'testes', 'lint e build', 'docs/01-requisitos.md', 'ADR']) assert.ok(pedido.includes(parte), parte)
+  assert.doesNotMatch(pedido, /Contexto da etapa/)
+})
+
+test('o item de uma etapa com texto de abertura leva esse contexto ao agente', () => {
+  const item = backlogDoRoadmap(ROADMAP).find((i) => i.id === '4.1')
+  assert.equal(item.contexto, 'O código de partida está na tag `x`.')
+  assert.match(pedidoDaTarefa(item), /Contexto da etapa[^\n]*\nO código de partida está na tag `x`\./)
+})
+
+test('a fase 4.0 do roadmap de verdade: os itens da 3.7, com o caminho para o código dela', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { itensDoGrupo } = await import('../bridge/autodev/noite.mjs')
+  const itens = itensDoGrupo('fase 4.0', backlogDoRoadmap(readFileSync('docs/05-roadmap.md', 'utf8')))
+  // Some quando a fase for feita: aí este teste pode sair.
+  if (!itens.length) return
+  assert.ok(itens.length <= 10, 'cabe numa noite')
+  for (const i of itens) assert.match(i.contexto, /fase-3\.7-navegacao/)
 })
 
 test('o backlog do roadmap de verdade tem números únicos', async () => {

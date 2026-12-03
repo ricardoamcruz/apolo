@@ -18,8 +18,8 @@ import { PARADA_DO_LOGIN, falhaDeLogin } from '../loginDoClaude.mjs'
 
 const MODELO = process.env.APOLO_AUTODEV_MODELO ?? process.env.APOLO_MODEL ?? 'claude-opus-5'
 const ESFORCO = process.env.APOLO_AUTODEV_ESFORCO ?? 'high'
-const MAX_TURNOS = Number(process.env.APOLO_AUTODEV_TURNOS ?? 80)
-const ORCAMENTO_USD = Number(process.env.APOLO_AUTODEV_ORCAMENTO_USD ?? 10)
+/** O teto de voltas por pedido; 0 é sem limite (o prazo continua valendo). */
+export const MAX_TURNOS = Number(process.env.APOLO_AUTODEV_TURNOS ?? 80)
 
 const LEITURA = new Set(['Read', 'Glob', 'Grep'])
 const INTERNAS = new Set(['TodoWrite', 'ToolSearch'])
@@ -67,8 +67,6 @@ function resumo(nome, entrada) {
 /** Por que o agente parou antes de terminar, em palavras para o Ricardo. */
 export const PARADAS = {
   error_max_turns: `chegou ao limite de ${MAX_TURNOS} voltas`,
-  // Diz onde mudar: "onde está esse limite?" não pode depender do agente que parou.
-  error_max_budget_usd: `chegou ao limite de ${ORCAMENTO_USD} dólares por pedido, definido em APOLO_AUTODEV_ORCAMENTO_USD no .env.local (o padrão é 10)`,
   login: PARADA_DO_LOGIN,
   error_during_execution: 'teve um erro durante a execução',
 }
@@ -83,15 +81,16 @@ export const PEDIDO_DE_CONTINUAR =
 /**
  * Roda o pedido na cópia de trabalho.
  *
- * O SDK entrega o resultado de uma parada (limite de voltas, de orçamento) e, logo
+ * O SDK entrega o resultado de uma parada (limite de voltas) e, logo
  * depois, lança um erro. Com o resultado em mãos, o erro não traz nada novo: quem
  * chama recebe `parada` e decide o que fazer com o que ficou na cópia, em vez de
  * perder tudo numa exceção.
  *
  * @param retomar  id da sessão a continuar (resume), com o mesmo contexto
+ * @param voltas   o teto de voltas deste pedido; 0 é sem limite
  * @returns {{ ok: boolean, texto: string, parada?: string, sessao?: string, voltas: number }}
  */
-export async function rodarAgente({ pedido, pasta, repo, abortController, aoProgresso, retomar }) {
+export async function rodarAgente({ pedido, pasta, repo, abortController, aoProgresso, retomar, voltas = MAX_TURNOS }) {
   const sessao = query({
     prompt: pedido,
     options: {
@@ -99,9 +98,8 @@ export async function rodarAgente({ pedido, pasta, repo, abortController, aoProg
       cwd: pasta,
       model: MODELO,
       effort: ESFORCO,
-      maxTurns: MAX_TURNOS,
+      ...(voltas > 0 && { maxTurns: voltas }),
       ...(retomar && { resume: retomar }),
-      maxBudgetUsd: ORCAMENTO_USD,
       mcpServers: {},
       settingSources: [],
       systemPrompt: { type: 'preset', preset: 'claude_code', append: INSTRUCOES },
@@ -152,7 +150,7 @@ export async function rodarAgente({ pedido, pasta, repo, abortController, aoProg
         respostas.add(msg.message?.id ?? respostas.size)
         for (const bloco of msg.message?.content ?? []) {
           if (bloco.type === 'tool_use') {
-            aoProgresso(resumo(bloco.name, bloco.input), { voltas: respostas.size, limite: MAX_TURNOS })
+            aoProgresso(resumo(bloco.name, bloco.input), { voltas: respostas.size, limite: voltas > 0 ? voltas : null })
           }
         }
       }

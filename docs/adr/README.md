@@ -45,6 +45,8 @@
 | 0041 | Protocolo Â.N.C.O.R.A., e a Fênix que renasce no código novo | aceita |
 | 0042 | Voz firme: o modelo que responde, o sinal de vida e o caos | aceita |
 | 0043 | A notícia em detalhe, em segundos | aceita |
+| 0044 | Falha de login do Claude explicada, e o autodev sem orçamento em dólares | aceita |
+| 0045 | A noite pela fase inteira, sem teto de voltas, e a Fase 4 em `fase-4.0` | aceita |
 
 ## Em aberto
 

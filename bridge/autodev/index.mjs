@@ -250,6 +250,7 @@ export function criarAutodev({
       fase: 'ocioso',
       id: undefined,
       pedido: undefined,
+      limites: undefined,
       ultimoPedido: estado.pedido ?? estado.ultimoPedido,
       criadoEm: undefined,
       inicio: undefined,
@@ -330,17 +331,21 @@ export function criarAutodev({
     abrirEditor(copia)
 
     // O prazo é uma parada, não um cancelamento: o que ficou na cópia é guardado.
+    // Uma noite sem limite de voltas (ADR 0040) troca o prazo pela hora de parar dela.
+    const semLimite = estado.limites?.semLimite === true
+    const prazoMs = semLimite && estado.limites.prazoMs > 0 ? estado.limites.prazoMs : LIMITE_MS
     let passouDoPrazo = false
     const limite = setTimeout(() => {
       passouDoPrazo = true
       controle?.abort()
-    }, LIMITE_MS)
+    }, prazoMs)
     const rodar = (extra = {}) =>
       agente({
         pedido,
         pasta: copia,
         repo,
         abortController: controle,
+        ...(semLimite && { voltas: 0 }),
         aoProgresso: (etapa, info) =>
           mudar({ etapa, ...(info && { voltas: info.voltas, limiteDeVoltas: info.limite }) }),
         ...extra,
@@ -370,7 +375,7 @@ export function criarAutodev({
     const parada = r.ok
       ? ''
       : r.parada === 'prazo'
-        ? `passou do prazo de ${minutos(LIMITE_MS)} minutos`
+        ? `passou do prazo de ${minutos(prazoMs)} minutos`
         : (PARADAS[r.parada] ?? '')
     if (!r.ok && !parada) return ['falhou', entrega.resumo || 'O agente terminou com erro, sem dizer qual.']
 
@@ -540,7 +545,7 @@ export function criarAutodev({
     pronto,
 
     /** Uma ação vinda da interface. */
-    async acao(acao, { pedido } = {}) {
+    async acao(acao, { pedido, limites } = {}) {
       if (!ligado) {
         return { ok: false, mensagem: 'O autodesenvolvimento está desligado. Inicie com npm start -- --autodev.' }
       }
@@ -560,7 +565,16 @@ export function criarAutodev({
         const motivo = await impedimento()
         if (motivo) return { ok: false, mensagem: motivo }
         const id = new Date().toISOString().replace(/\D/g, '').slice(0, 14)
-        mudar({ fase: 'proposto', id, pedido: texto, criadoEm: Date.now(), etapa: undefined })
+        // Só a noite manda limites (sem teto de voltas); a voz do dia nunca.
+        const semLimite = limites?.semLimite === true
+        mudar({
+          fase: 'proposto',
+          id,
+          pedido: texto,
+          criadoEm: Date.now(),
+          etapa: undefined,
+          limites: semLimite ? { semLimite, prazoMs: Number(limites.prazoMs) || 0 } : undefined,
+        })
         return { ok: true, mensagem: 'Proposta registrada. Falta a confirmação do Ricardo.' }
       }
       if (acao === 'confirmar') return confirmar()

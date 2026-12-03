@@ -287,7 +287,17 @@ quebradas, com a ADR de cada decisão. Leia a seção da área antes de mexer ne
   autorizada, `versao:noite`) e é aprovado sozinho; de manhã, PR em rascunho
   (`pullRequest` com `rascunho`). `TRAVAS_DA_NOITE` (`politica.mjs`) e `nuncaDeNoite`
   (`fenix.config.json`) têm de bater, e nunca mudam de noite. Não começa com a âncora
-  no ar. "vou dormir" deixa a voz e os avisos quietos até de manhã.
+  no ar. "vou dormir" deixa a voz e os avisos quietos até de manhã. Um item pode ser
+  uma etapa ou fase inteira ("fase 4.0", `itensDoGrupo`), e o texto de abertura da
+  etapa vai no pedido de cada item; `sem_limite`, só se ele pedir, tira o teto de
+  voltas e dá ao item a noite até a hora de parar (ADR 0045).
+
+- **Login do Claude (ADR 0044):** o agente de tarefas e o do autodesenvolvimento
+  entram com o login do `claude` neste Mac (ou `CLAUDE_CODE_OAUTH_TOKEN` no
+  `.env.local`). Falha de login é reconhecida por `bridge/loginDoClaude.mjs` e vira a
+  frase de `TEXTO_DO_LOGIN`, nunca o texto cru do SDK; o A.P.O.L.O. nunca refaz o
+  login. O autodev não tem orçamento em dólares: os limites são as voltas
+  (`APOLO_AUTODEV_TURNOS`, 0 é sem limite) e o prazo.
 
 - **Protocolo Â.N.C.O.R.A. (ADR 0041, RF-74):** `scripts/ancora/ancora.mjs` é o
   pânico, sem dependências e sem importar o projeto: desliga tudo, guarda o que estava

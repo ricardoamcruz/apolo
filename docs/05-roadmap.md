@@ -90,6 +90,36 @@ vira uma branch nova a partir da `main` (ADR 0016).
 - [ ] **Reinstalar o app no iPhone** (`npm run popups` e o Sideloadly): a âncora e o modo noturno pela voz do celular vêm no app
 - [ ] **Validar:** "protocolo âncora" por voz no PC e no celular; uma noite curta com dois itens ("até a uma da manhã", "eu fico") e o PR em rascunho de manhã
 
+### Etapa 8 — Fase 4.0: a bússola e a chave (o que a 3.7 deixou, registrado em 03/12/2026)
+A Fase 3.7 teve duas branches, e as duas pararam no meio: `fase-3.7/criar-um-modo-de-navegacao`
+(o autodev da noite de 28/11, que estourou o teto de 10 dólares com 76 voltas) e
+`fase-3.7/chave-e-bussola` (o mesmo commit, sem nada a mais). Da 3.7 já entraram na
+`fase-3.8/pulso-firme`: o **destaque** de país, região, cidade e raio no A.T.L.A.S.,
+a geometria pura (`pontosDaLinha`, `anelDoRaio`, `aneisDoContorno`), a **falha de login
+do Claude explicada** (ADR 0044), o autodev **sem orçamento em dólares** e o
+`APOLO_SEM_JANELA`. O resto está abaixo, em ordem: cada item depende do anterior.
+
+**Para o agente da noite:** o código incompleto da 3.7 está na tag `fase-3.7-navegacao`
+(`git show fase-3.7-navegacao -- <arquivo>`; a ADR dela em
+`git show fase-3.7-navegacao:docs/adr/0042-atlas-navegacao-e-voos.md`). Use como ponto de
+partida, **nunca aplique o diff inteiro**: `extensoes/atlas/interface.js` mudou muito
+depois (destaque, transição do globo e geometria já estão na `main`), os testes saíram de
+`scripts/` para `test/` e os números de lá (ADR 0042, RF-75 a 77) já foram usados. A
+navegação ganha a **ADR 0046** e os requisitos **RF-76 a RF-78**, já listados em
+`docs/01-requisitos.md`. Arquivos sensíveis (`bridge/plugaveis.mjs`, `bridge/server.mjs`,
+`test/`) vão ao ar e ficam marcados, como sempre.
+
+- [ ] **Apis com chave nas extensões (RF-78, ADR 0046):** o manifesto de uma extensão declara `apis` (até quatro: `nome`, `base` https, `chave` = nome da variável do `.env.local`, `cabecalhos` com `{chave}`); a página pede por `apolo.api.pedir(nome, caminho, consulta)` e só sabe `apolo.api.pronta(nome)`; quem vai à internet é a ponte (`pedirNaApi`, em `bridge/plugaveis.mjs`, rota `/extensoes/<id>/api/<nome>/...` em `bridge/server.mjs`): só GET, só https, só sob a base declarada (`new URL` conferido), sem redirecionamento nem `..`, só JSON, prazo de 12 s, teto de 2 MB, 40 pedidos por minuto por api, e a chave nunca em erro, log ou resposta. Manifesto com api inválida não carrega e o motivo aparece na aba SISTEMAS. É leitura: efeito no mundo continua no gate. Escreva a ADR 0046 (navegação do A.T.L.A.S. e apis com chave), partindo da ADR da tag, com o que este e os próximos itens decidirem; testes em `test/plugaveis.test.mjs`
+- [ ] **Rotas no A.T.L.A.S. (RF-76):** ferramenta `rota` no manifesto (`extensoes/atlas/apolo.extensao.json`): de uma origem dada, ou da localização dele quando não houver origem ou ele disser "daqui", até um destino, com paradas, pelo OSRM público (`router.project-osrm.org`, sem chave, pedido pelo navegador). A pé ou de bicicleta: tenta o perfil e, se não vier, calcula de carro **e a voz diz isso**. A linha vira pontos no chão (`pontosDaLinha`, já pronto) que se acendem da origem ao destino, com uma luz correndo depois; distância e tempo na voz e no rodapé do mapa; enquadra a rota inteira e desce até as ruas quando ela é curta. A localização segue a trava da ADR 0034: `pedeLocalizacao` (`src/lib/comandos.ts`) passa a aceitar "daqui até/pra" e "de onde eu estou", com teste em `test/comandos.test.mjs`. "Limpa o mapa" apaga a rota
+- [ ] **Exportar a rota (RF-76):** `rota` com `exportar` monta o link do Apple Maps, do Google Maps ou do Waze para a rota na tela e manda o **navegador** abri-lo; o link leva coordenadas e **nunca vai na resposta à voz** (que vai ao provedor). Pop-up bloqueado: o link vai para a área de transferência e o rodapé diz o que houve. Sem rota na tela, a voz diz que não há o que exportar. Funções puras dos três links, testadas em `test/atlas.test.mjs`
+- [ ] **Rastreio de voos (RF-77):** ferramenta `voos` pela api `fr24` (item das apis com chave), com `FLIGHTRADAR24_TOKEN` no `.env.local` (conta dele, com cota; documentar em `.env.example`). Modo **região**: os voos sobre a área da tela ou de um aeroporto, caixa limitada a 14° × 28°, um pedido a cada 14 s. Modo **seguir**: um voo pelo número, indicativo ou matrícula, câmera atrás dele e o caminho já voado (`flight-tracks`, um pedido só), um pedido a cada 10 s. Nada é pedido com o mapa fechado, e o rastreio se desliga sozinho em 15 min sem pedido novo. O avião é um ponto com rastro na altitude real, na cor de contraste, e o crédito do FlightRadar24 fica no rodapé. Sem a chave, a voz explica e nada é pedido. A ordem da caixa (`norte,sul,oeste,leste`) e os nomes dos campos vêm da documentação da API: deixe isolado numa função pura, testada, para conferir contra a API real depois
+- [ ] **Falha de login do Claude avisada antes do pedido (ADR 0044):** hoje a voz só explica a falha de login quando um pedido ao agente falha. Conferir o login do Claude Code na partida e de tempos em tempos (sem gastar pedido ao modelo; `bridge/loginDoClaude.mjs`), mostrar na aba SISTEMAS (C.O.R.E. degradado, com a frase de `TEXTO_DO_LOGIN`) e avisar pelo H.E.R.M.E.S. uma vez por episódio, no Mac e no iPhone. O A.P.O.L.O. nunca refaz o login
+
+**Para o Ricardo validar depois da noite** (fora da lista acima, porque o agente não
+alcança): uma rota de verdade ("como eu chego em Campinas daqui?") e o aplicativo
+abrindo com ela; os voos com a chave do FlightRadar24 ("que voos estão passando aqui?",
+"segue o voo LA3456"); e o aviso de login, com `claude /logout` no Terminal.
+
 ## Próxima versão — backlog (registrado em 03/11/2026)
 Os 6 pontos que o Ricardo definiu para a próxima versão. Eles têm prioridade
 sobre a ordem das fases abaixo.

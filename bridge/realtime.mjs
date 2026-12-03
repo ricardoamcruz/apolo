@@ -522,8 +522,9 @@ const tools = [
         itens: {
           type: 'string',
           description:
-            'Com "planejar": os itens, separados por ponto e vírgula. Cada um é o número do backlog ("1.3") ' +
-            'ou o pedido completo, em português.',
+            'Com "planejar": os itens, separados por ponto e vírgula. Cada um é o número do backlog ("1.3"), ' +
+            'uma etapa inteira ("etapa 9"), uma fase do backlog inteira ("fase 4.0", quando ele pedir para ' +
+            'iniciar ou fazer a fase) ou o pedido completo, em português.',
         },
         acompanhar: {
           type: 'string',
@@ -531,7 +532,13 @@ const tools = [
           description: 'Com "planejar": "dormir" se ele vai dormir (voz muda), "ficar" se ele quer ouvir cada passo.',
         },
         ate: { type: 'string', description: 'Com "planejar", opcional: a hora de parar, como "06:30".' },
-        maximo: { type: 'string', description: 'Com "planejar", opcional: quantos itens no máximo (padrão 6).' },
+        maximo: { type: 'string', description: 'Com "planejar", opcional: quantos itens no máximo (padrão 6, ou a etapa pedida inteira; teto 10).' },
+        sem_limite: {
+          type: 'boolean',
+          description:
+            'Com "planejar", opcional: true só se ele pedir "sem limite de turnos" ou "de voltas". Tira o teto de ' +
+            'voltas do agente; cada item pode ir até a hora de parar.',
+        },
       },
       required: ['acao'],
     },

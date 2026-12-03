@@ -521,6 +521,34 @@ test('cada branch nova soma 0.1 à maior já usada', () => {
   assert.equal(proximaFase('fase-3/a\nfase-2.9/b', ''), '3.1')
 })
 
+test('a fase nova começa onde o Ricardo disser: 4 vira fase-4/, 4.0 vira fase-4.0/', () => {
+  assert.equal(proximaFase('fase-3.8/pulso-firme', '4'), '4')
+  assert.equal(proximaFase('fase-3.8/pulso-firme', '4.0'), '4.0')
+  assert.equal(proximaFase('fase-3.8/a\nfase-4.0/b', '4.0'), '4.1')
+  assert.equal(proximaFase('fase-3.8/a', '3'), '3.9', 'a fase já alcançada segue contando')
+})
+
+test('a noite sem limite de voltas: o agente roda sem teto e com o prazo da noite', async () => {
+  const r = repositorio()
+  const vistos = []
+  const agente = async (args) => {
+    vistos.push(args)
+    writeFileSync(join(args.pasta, 'novo.txt'), 'novo\n')
+    return { ok: true, texto: 'Feito.\nBRANCH: sem-teto\nCOMMIT: Sem teto' }
+  }
+  const g = gerente(r, { agente })
+  await g.a.acao('propor', { pedido: 'criar sem teto', limites: { semLimite: true, prazoMs: 5 * 60_000 } })
+  await g.a.acao('confirmar')
+  await g.fim()
+  assert.equal(vistos[0].voltas, 0, 'sem teto de voltas')
+
+  const h = gerente(repositorio(), { agente })
+  await h.a.acao('propor', { pedido: 'criar com teto' })
+  await h.a.acao('confirmar')
+  await h.fim()
+  assert.equal(vistos[1].voltas, undefined, 'de dia, o teto de sempre (o padrão do agente)')
+})
+
 test('branch apagada depois do merge continua contando', () => {
   assert.equal(proximaFase('main\nMerge pull request #7 from ricardoamcruz/fase-2.5/x', ''), '2.6')
 })
@@ -599,21 +627,6 @@ test('se nem a continuação termina, o que foi feito fica numa branch, e não s
   assert.equal(checou, false, 'trabalho pela metade não passa pelas checagens nem vai ao ar')
   assert.equal(g.pedidos.length, 0)
   assert.equal(r.git('worktree', 'list').split('\n').length, 1)
-})
-
-test('limite sem nenhuma alteração diz o motivo em palavras, sem o erro do SDK', async () => {
-  const r = repositorio()
-  const g = gerente(r, {
-    agente: async () => ({ ok: false, texto: '', parada: 'error_max_budget_usd', sessao: 's1', voltas: 30 }),
-  })
-  await g.a.acao('propor', { pedido: 'x' })
-  await g.a.acao('confirmar')
-  const e = await g.fim()
-  assert.equal(e.resultado.tipo, 'falhou')
-  assert.match(
-    e.resultado.mensagem,
-    /^O agente chegou ao limite de .* dólares por pedido, definido em APOLO_AUTODEV_ORCAMENTO_USD no \.env\.local .* sem terminar e não deixou alterações\.$/,
-  )
 })
 
 test('sem login no Claude, diz onde é o login e como refazer, sem o erro do SDK', async () => {

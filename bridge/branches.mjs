@@ -17,8 +17,11 @@ export function proximaFase(historico, minima = process.env.APOLO_AUTODEV_FASE) 
     if (a > fase || (a === fase && b > passo)) [fase, passo] = [a, b]
   }
   // Mudar de fase é decisão do Ricardo: nenhuma contagem chega lá sozinha.
-  const inicial = Number.parseInt(minima, 10) || FASE_INICIAL
-  return fase < inicial ? String(inicial) : `${fase}.${passo + 1}`
+  // "4.0" começa a fase 4 em fase-4.0/, a pedido dele; "4" começa em fase-4/ (ADR 0016).
+  const [, x, y] = /^\s*(\d+)(?:\.(\d+))?\s*$/.exec(String(minima ?? '')) ?? []
+  const inicial = Number(x) || FASE_INICIAL
+  if (fase < inicial) return y === undefined ? String(inicial) : `${inicial}.${y}`
+  return `${fase}.${passo + 1}`
 }
 
 /** @param rodar executa o git com a lista de argumentos e devolve a saída */

@@ -1,6 +1,6 @@
-# ADR 0042 — Falha de login do Claude explicada pelo próprio A.P.O.L.O.
+# ADR 0044 — Falha de login do Claude explicada pelo próprio A.P.O.L.O.
 
-- **Status:** proposta
+- **Status:** aceita
 - **Data:** 2026-11-30
 
 ## Contexto
@@ -16,9 +16,9 @@ Quem responderia "onde está o limite?" é esse mesmo agente; com o login fora, 
 não tinha como responder, e o texto cru do SDK ("Invalid API key · Please run
 /login", ou um processo que saiu com código 1) chegava à voz.
 
-O limite de custo é o `maxBudgetUsd` do autodesenvolvimento:
-`APOLO_AUTODEV_ORCAMENTO_USD`, padrão 10 dólares por pedido. O valor é uma
-estimativa do SDK e vale mesmo com assinatura.
+O limite de custo era o `maxBudgetUsd` do autodesenvolvimento
+(`APOLO_AUTODEV_ORCAMENTO_USD`, padrão 10 dólares por pedido), uma estimativa do
+SDK que valia mesmo com assinatura e que o Ricardo nunca pediu.
 
 ## Decisão
 - `bridge/loginDoClaude.mjs` reconhece a falha de login sem depender do agente:
@@ -28,7 +28,10 @@ estimativa do SDK e vale mesmo com assinatura.
   que diz onde é o login (o do Claude Code neste Mac) e como refazer (`claude` e
   `/login` no Terminal, ou `claude setup-token` e `CLAUDE_CODE_OAUTH_TOKEN` no
   `.env.local`). No autodesenvolvimento, isso é a parada `login`.
-- A parada por orçamento passa a dizer onde o limite é definido.
+- O orçamento em dólares sai do autodesenvolvimento (decisão do Ricardo,
+  01/12/2026): sem `maxBudgetUsd` nem `APOLO_AUTODEV_ORCAMENTO_USD`. Os limites
+  que ficam são as voltas (`APOLO_AUTODEV_TURNOS`, com uma continuação) e o prazo
+  (`APOLO_AUTODEV_LIMITE_MIN`).
 - O A.P.O.L.O. **não refaz o login**: entrar na conta exige o navegador e a decisão
   do Ricardo, e nenhuma credencial passa por ele.
 

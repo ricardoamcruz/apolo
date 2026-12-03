@@ -16,7 +16,10 @@ const RUINS = new Set(['falhando', 'sem interface', 'escuta muda'])
 const SO_AVISO = new Set(['surda', 'por texto'])
 const NEUTROS = new Set(['sem relato'])
 
-export function criarRecuperacaoDaVoz({ recarregar, reabrir, avisar, log = console.log, agora = Date.now, prazos = {} }) {
+/** Sem janela de propósito (APOLO_SEM_JANELA=1): não ter página não é voz quebrada. */
+const SEM_PAGINA = new Set(['sem interface', 'fechada'])
+
+export function criarRecuperacaoDaVoz({ recarregar, reabrir, avisar, log = console.log, agora = Date.now, prazos = {}, semJanela = false }) {
   const p = { ...PRAZOS, ...prazos }
   let inicio = 0
   let degrau = 0
@@ -43,6 +46,7 @@ export function criarRecuperacaoDaVoz({ recarregar, reabrir, avisar, log = conso
       // se a voz melhorou. Contá-lo como bom zerava a escada a cada reinício, e a Fênix
       // só recarregava a página, sem nunca chegar a reabrir a janela.
       if (NEUTROS.has(voz.estado)) return
+      if (semJanela && SEM_PAGINA.has(voz.estado)) return
       if (!RUINS.has(voz.estado)) {
         // Uma melhora de segundos não encerra o episódio, senão ele recomeçaria em círculos.
         boaDesde ||= t

@@ -79,3 +79,12 @@ test('a ponte reiniciada ("sem relato") não zera a escada: depois de recarregar
   ficar('falhando', PRAZOS.degrauMs)
   assert.deepEqual(feito, ['recarregar', 'reabrir'])
 })
+
+test('sem janela de propósito, a falta da página não recarrega, não reabre nem avisa', () => {
+  const { feito, ficar } = montar({ semJanela: true, reabrir: null })
+  ficar('sem interface', PRAZOS.rearmarMs + PRAZOS.ruimMs)
+  ficar('fechada', PRAZOS.ruimMs * 3)
+  assert.deepEqual(feito, [])
+  ficar('falhando', PRAZOS.ruimMs + 5000)
+  assert.deepEqual(feito, ['recarregar'])
+})

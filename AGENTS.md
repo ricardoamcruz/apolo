@@ -105,6 +105,7 @@ Ao concluir uma tarefa, atualize **no mesmo commit**:
 npm install          # dependências
 npm start            # a F.Ê.N.I.X. sobe ponte (cérebro), interface e H.E.R.M.E.S.
 manual/subir-apolo.command # o mesmo, por dois cliques; abre a interface em janela própria do Chrome (perfil ~/.apolo/chrome, autoplay liberado para a música do bom dia)
+APOLO_SEM_JANELA=1 npm start -- --writes --autodev # só os serviços: nem o atalho nem a Fênix abrem o Chrome
 npm run bridge       # só o cérebro, modo somente leitura
 npm run dev          # só a interface (Vite, https://localhost:5173)
 npm run lint         # oxlint

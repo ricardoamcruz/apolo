@@ -37,7 +37,8 @@ quebradas, com a ADR de cada decisão. Leia a seção da área antes de mexer ne
   (`transcrever`, em `chamada.ts`). Uma janela tem a voz por vez
   (`bridge/donaDaVoz.mjs`). O retrato é `bridge/relatoDaVoz.mjs`, que lê o **começo** dos
   textos de `logVoz`/`registrarVoz`: mudou um texto, confira lá. A Fênix recarrega a
-  página, reabre a janela ou avisa (`fenix/src/voz.mjs`). Problema de voz vai em
+  página, reabre a janela ou avisa (`fenix/src/voz.mjs`); com `APOLO_SEM_JANELA=1` ela
+  não abre a janela nem estranha a falta dela. Problema de voz vai em
   `avisoDeVoz`, sempre na tela; o log fica em `~/.apolo/logs/voz-*.log`, nunca com a fala.
 
 - **Voz firme e caos (ADR 0042, RF-75):** a escolha do modelo é da página

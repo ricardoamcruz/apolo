@@ -249,6 +249,10 @@ quebradas, com a ADR de cada decisão. Leia a seção da área antes de mexer ne
   de teste. A `main` nunca recebe commit direto: só pull request. `autodev/<id>` só existe durante o
   teste. O VS Code é opcional (`APOLO_AUTODEV_VSCODE=1`) e fecha sozinho. Arquivos
   sensíveis (`bridge/autodev/politica.mjs`) nunca entram em teste sem revisão.
+  `pull_request` vale para a branch que está no ar, venha o trabalho do autodev ou não
+  ("abre o PR desta branch"): envia e abre o PR para a `main`, ou atualiza o que já
+  existe, com o título tirado do nome da branch; com uma alteração em teste, pede para
+  aprovar ou reverter antes. Pedido de commit ou PR nunca vai por `executar_tarefa`.
   O agente pode rodar os testes na cópia (ADR 0038), e a conferência roda lint, tipos,
   build e `npm test`; ao aprovar, ele oferece o PR
   para a `main`, que só sai com o sim falado e `--writes` (revisão da ADR 0015).

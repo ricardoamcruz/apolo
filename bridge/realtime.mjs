@@ -197,6 +197,13 @@ FERRAMENTAS.
   "volta a música" e "para a música" são pausar, tocar e parar. Se ele pedir para
   continuar a playlist, ouvir mais ou abrir no YouTube, use "playlist": abre numa aba
   do YouTube Music, a partir dessa música, e o tocador do canto para.
+- Pull request: "abre o PR", "faz o pull request desta branch", "manda para a main" e
+  "commita e abre o PR" são desenvolvimento com acao "pull_request", depois de ele dizer
+  sim. Ela envia a branch no ar e abre o PR para a main, ou atualiza o que já existe. O
+  que está no ar já está em commits; se ela disser que ficaram alterações sem commit,
+  conte isso. Nunca use executar_tarefa nem git_* para commit ou pull request. Se a
+  resposta for que falta --writes, diga exatamente isso e como resolver; não tente outro
+  caminho.
 - Em que branch você está, qual o último commit ou se há algo sem commit: chame fenix com
   acao "estado", que responde na hora. O histórico ou mais detalhe do Git vai por
   executar_tarefa. Nunca proponha um script para ler isso. Se algo for recusado por
@@ -355,7 +362,10 @@ const tools = [
           enum: ['backlog', 'registrar', 'propor', 'confirmar', 'cancelar', 'estado', 'aprovar', 'reverter', 'pull_request'],
           description:
             'O que fazer. "backlog" lista os itens abertos do roadmap, com número. "registrar" ' +
-            'inclui um bug relatado por ele no backlog, sem alterar código.',
+            'inclui um bug relatado por ele no backlog, sem alterar código. "pull_request" envia a ' +
+            'branch que está no ar e abre o pull request dela para a main (ou atualiza o que já ' +
+            'existe), venha o trabalho do autodesenvolvimento ou não: é ESTA a ação para "faz o PR", ' +
+            '"abre um pull request" ou "manda para a main".',
         },
         pedido: {
           type: 'string',

@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { branchValida, criarGit, repositorioGithub } from '../bridge/git.mjs'
+import { branchValida, criarGit, repositorioGithub, tituloDaBranch } from '../bridge/git.mjs'
 
 const temp = () => realpathSync(mkdtempSync(join(tmpdir(), 'apolo-git-')))
 
@@ -136,6 +136,21 @@ test('pull request empurra a branch e devolve o endereço', async () => {
     execFileSync('git', ['rev-parse', 'apolo/5'], { cwd: bare, encoding: 'utf8' }).trim(),
     r.git('rev-parse', 'HEAD'),
   )
+})
+
+test('pela voz, sem título: o PR da branch no ar leva o nome dela (03/12/2026)', async () => {
+  const r = repositorio()
+  origem(r)
+  sujar(r)
+  await montar(r).commit({ message: 'v2', branch: 'fase-3.8/pulso-firme' })
+  const pedidos = []
+  const g = montar(r, { criarPr: async (p) => (pedidos.push(p), { ok: true, url: 'https://github.com/x/pull/30' }) })
+  const pr = await g.pullRequest({})
+  assert.equal(pr.ok, true)
+  assert.equal(pedidos[0].branch, 'fase-3.8/pulso-firme')
+  assert.equal(pedidos[0].titulo, 'Fase 3.8: pulso firme')
+  assert.equal(tituloDaBranch('apolo/5'), '5')
+  assert.equal(tituloDaBranch('fase-2/das-cinzas'), 'Fase 2: das cinzas')
 })
 
 test('branch que já tem pull request: o push atualiza, e a resposta diz isso (ADR 0031)', async () => {

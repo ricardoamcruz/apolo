@@ -100,3 +100,12 @@ test('detalhar uma notícia vai pela A.U.R.O.R.A., em segundos, nunca pelo agent
   assert.deepEqual(pedidoDosTemas({ acao: 'detalhar', titulo: ' Copom mantém a Selic ' }), { detalhar: 'Copom mantém a Selic' })
   assert.equal(typeof pedidoDosTemas({ acao: 'detalhar' }), 'string')
 })
+
+test('"abre o PR desta branch" vai por desenvolvimento/pull_request, nunca pelo agente de tarefas', () => {
+  const texto = geminiSetup().systemInstruction.parts[0].text
+  const trecho = texto.slice(texto.indexOf('- Pull request:'), texto.indexOf('- Pull request:') + 600)
+  assert.match(trecho, /acao "pull_request"/)
+  assert.match(trecho, /Nunca use executar_tarefa nem git_\* para commit ou pull request/)
+  const dev = geminiSetup().tools[0].functionDeclarations.find((f) => f.name === 'desenvolvimento')
+  assert.match(dev.parameters.properties.acao.description, /venha o trabalho do autodesenvolvimento ou não/)
+})

@@ -287,12 +287,17 @@ test('depois de aprovar, o pull request só sai com --writes, uma vez, com o tí
     agente,
     abrirPr: async (p) => (pedidos.push(p), { ok: true, texto: 'Pull request aberto: https://github.com/x/y/pull/11.' }),
   })
-  assert.equal((await g.a.acao('pull_request')).ok, false, 'sem alteração aprovada, não há PR')
+  // "Abre o PR desta branch" (03/12/2026): sem alteração do autodev, vai a branch no ar.
+  assert.equal((await g.a.acao('pull_request')).ok, true, 'sem alteração do autodev, o PR é da branch no ar')
+  assert.deepEqual(pedidos.splice(0), [{}])
   await g.a.acao('propor', { pedido: 'criar novo' })
   await g.a.acao('confirmar')
   await g.fim()
   const { id } = g.pedidos[0]
   g.a.resultado({ id, tipo: 'em_teste', mensagem: 'No ar.' })
+  // Em teste, sem commit: o PR não sai, e a resposta diz o que fazer.
+  assert.match((await g.a.acao('pull_request')).mensagem, /Aprove.*reverter/)
+  assert.equal(pedidos.length, 0)
   await g.a.acao('aprovar')
   g.a.resultado({ id, tipo: 'aprovado', mensagem: 'Guardei.', branch: 'fase-2/arquivo-novo' })
   assert.equal(g.a.estado().resultado.titulo, 'Cria o arquivo novo')
@@ -301,8 +306,9 @@ test('depois de aprovar, o pull request só sai com --writes, uma vez, com o tí
   assert.equal(pr.ok, true)
   assert.deepEqual(pedidos, [{ title: 'Cria o arquivo novo', branch: 'fase-2/arquivo-novo' }])
   assert.equal(g.a.estado().resultado.pr, 'https://github.com/x/y/pull/11')
-  assert.match((await g.a.acao('pull_request')).mensagem, /já foi aberto/)
-  assert.equal(pedidos.length, 1)
+  // De novo: o PR da branch no ar recebe o que houver de novo (o gh reaproveita o que existe).
+  assert.equal((await g.a.acao('pull_request')).ok, true)
+  assert.deepEqual(pedidos.at(-1), {})
 })
 
 test('a voz não consegue transformar "confirmo" em pedido', async () => {

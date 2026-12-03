@@ -106,6 +106,13 @@ async function prPeloGh({ repo, branch, titulo, corpo, rascunho = false }) {
  * @param ocupado     devolve o motivo para não mexer no repositório agora, ou null
  * @param criarPr     abre o pull request; o padrão usa o `gh`
  */
+/** O título de um pull request a partir do nome da branch. */
+export function tituloDaBranch(branch) {
+  const fase = /^fase-([\d.]+)\/(.+)$/.exec(branch)
+  if (fase) return `Fase ${fase[1]}: ${fase[2].replace(/[-_]+/g, ' ')}`
+  return branch.replace(/^[^/]*\//, '').replace(/[-_]+/g, ' ').trim() || branch
+}
+
 export function criarGit({ repo, ocupado = () => null, criarPr = prPeloGh }) {
   const git = async (args, timeout = LOCAL_MS) => {
     const { stdout } = await exec('git', args, { cwd: repo, timeout, maxBuffer: 8 * 1024 * 1024 })
@@ -302,16 +309,16 @@ export function criarGit({ repo, ocupado = () => null, criarPr = prPeloGh }) {
     const bloqueio = livre()
     if (bloqueio) return bloqueio
 
-    const titulo = String(title ?? '').replace(/\r?\n/g, ' ').trim()
-    if (!titulo) return { ok: false, texto: 'Falta o título do pull request.' }
-    if (titulo.length > 200) return { ok: false, texto: 'O título do pull request é longo demais.' }
-
     const atual = await branchAtual()
     const alvo = branch ? String(branch) : atual
     if (alvo === 'HEAD') {
       return { ok: false, texto: 'A HEAD está destacada: informe a branch do pull request.' }
     }
     if (!branchValida(alvo)) return { ok: false, texto: `Nome de branch inválido: ${alvo}.` }
+    // Pela voz ninguém dita um título: o da branch serve ("fase-3.8/pulso-firme" →
+    // "Fase 3.8: pulso firme").
+    const titulo = String(title ?? '').replace(/\r?\n/g, ' ').trim() || tituloDaBranch(alvo)
+    if (titulo.length > 200) return { ok: false, texto: 'O título do pull request é longo demais.' }
     if (alvo === BASE) return { ok: false, texto: `A ${BASE} não abre pull request para si mesma.` }
     if (!(await existe(alvo))) return { ok: false, texto: `A branch ${alvo} não existe aqui.` }
 

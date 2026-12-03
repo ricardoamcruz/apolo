@@ -577,15 +577,34 @@ export function criarAutodev({
       }
       if (acao === 'pull_request') {
         if (!abrirPr) {
-          return { ok: false, mensagem: 'Abrir pull request exige o Apolo iniciado com npm start -- --writes.' }
+          return {
+            ok: false,
+            mensagem:
+              'Não abri o pull request, e nada foi enviado: o Apolo está rodando sem permissão de escrita. ' +
+              'Para eu abrir, ele precisa reiniciar com "npm start -- --writes". Não há outro caminho, de propósito.',
+          }
         }
         const r = estado.resultado
-        if (estado.fase !== 'ocioso' || r?.tipo !== 'aprovado' || !r.branch) {
-          return { ok: false, mensagem: 'Não há alteração aprovada esperando pull request.' }
+        if (estado.fase === 'testando') {
+          return {
+            ok: false,
+            mensagem:
+              'Há uma alteração em teste no ar, ainda sem commit. Aprove ("aprovar") para ela entrar na ' +
+              'branch, ou descarte ("reverter"); depois o pull request leva tudo.',
+          }
         }
-        if (r.pr) return { ok: false, mensagem: `O pull request desta alteração já foi aberto: ${r.pr}` }
-        const pr = await abrirPr({ title: r.titulo || r.branch, branch: r.branch })
-        if (pr.ok) mudar({ resultado: { ...r, pr: pr.texto.match(/https:\/\/\S+/)?.[0]?.replace(/\.$/, '') ?? 'aberto' } })
+        if (estado.fase !== 'ocioso') {
+          return { ok: false, mensagem: 'O autodesenvolvimento está trabalhando agora; abro o pull request quando ele terminar.' }
+        }
+        // Uma alteração do autodev aprovada e ainda sem PR: vai a branch dela.
+        if (r?.tipo === 'aprovado' && r.branch && !r.pr) {
+          const pr = await abrirPr({ title: r.titulo || r.branch, branch: r.branch })
+          if (pr.ok) mudar({ resultado: { ...r, pr: pr.texto.match(/https:\/\/\S+/)?.[0]?.replace(/\.$/, '') ?? 'aberto' } })
+          return { ok: pr.ok, mensagem: pr.texto }
+        }
+        // O caso comum (03/12/2026): "abre o PR desta branch". Vale para a branch que está
+        // no ar, venha de onde vier o trabalho; se o PR já existir, ele recebe os commits novos.
+        const pr = await abrirPr({})
         return { ok: pr.ok, mensagem: pr.texto }
       }
       if (acao === 'aprovar') {

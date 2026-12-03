@@ -1,4 +1,4 @@
-# ADR 0001 — Evoluir o fork do JARVIS em vez de reescrever
+# ADR 0001 — Evoluir o código herdado em vez de reescrever
 
 - **Status:** aceita
 - **Data:** 2026-11-01

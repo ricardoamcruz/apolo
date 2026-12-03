@@ -7,7 +7,7 @@ import { particlesFragment, particlesVertex } from './shaders'
 
 /**
  * A shell of points around the core. Each one drifts on its own orbit and gets
- * pushed outward by loudness, so the whole cloud expands when JARVIS speaks.
+ * pushed outward by loudness, so the whole cloud expands when A.P.O.L.O. speaks.
  */
 
 const COUNT = 4000

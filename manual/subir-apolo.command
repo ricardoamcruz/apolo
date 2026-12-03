@@ -7,7 +7,7 @@
 # depois de um clique, e acordar por voz não conta como clique. O Chrome do dia a
 # dia, com a extensão do Claude, continua como está. Na primeira vez, permita o
 # microfone nessa janela.
-# Uso: dê dois cliques no Finder, ou rode `scripts/subir-apolo.command [--writes] [--autodev]`.
+# Uso: dê dois cliques no Finder, ou rode `manual/subir-apolo.command [--writes] [--autodev]`.
 # Os argumentos vão direto para o `npm start`.
 
 set -euo pipefail

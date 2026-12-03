@@ -27,7 +27,7 @@ import {
   opcoesDaFenixNoAr,
   panico,
   quemEscuta,
-} from './ancora/ancora.mjs'
+} from '../scripts/ancora/ancora.mjs'
 
 process.env.ANCORA_SEM_AVISOS = '1'
 

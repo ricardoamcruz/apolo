@@ -53,6 +53,21 @@ export const itensDoTexto = (texto) =>
     .map((t) => t.trim().replace(/^item\s+/i, ''))
     .filter(Boolean)
 
+/**
+ * "etapa 9" ou "fase 4.0": todos os itens abertos dessa etapa do backlog, na ordem.
+ * A fase é achada pelo título da etapa ("### Etapa 9 — Fase 4.0: ...").
+ */
+export function itensDoGrupo(texto, abertos) {
+  const m = /^(?:a\s+)?(?:etapa\s+(\d+)|fase[\s-]*(\d+(?:[.,]\d+)?))$/i.exec(String(texto ?? '').trim())
+  if (!m) return null
+  if (m[1]) return abertos.filter((i) => i.id.startsWith(`${m[1]}.`))
+  const fase = m[2].replace(',', '.')
+  return abertos.filter((i) => [...String(i.etapa).matchAll(/\bFase (\d+(?:\.\d+)?)\b/gi)].some((x) => x[1] === fase))
+}
+
+/** "sem limite" pela voz: um sim, em qualquer forma que o modelo mandar. */
+const sim = (v) => v === true || /^(sim|true|1|sem limite)$/i.test(String(v ?? '').trim())
+
 const hhmm = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 const ddmm = (t) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
 const minutos = (ms) => Math.max(1, Math.round(ms / 60_000))
@@ -214,16 +229,19 @@ export function criarNoite({
     return ''
   }
 
-  async function planejar({ itens, acompanhar, ate, maximo } = {}) {
+  async function planejar({ itens, acompanhar, ate, maximo, sem_limite: semLimite } = {}) {
     const motivo = await impedimento()
     if (motivo) return { ok: false, mensagem: motivo }
     const pedidos = itensDoTexto(itens)
     if (!pedidos.length) return { ok: false, mensagem: 'Diga os itens da noite: números do backlog ("1.3") ou pedidos completos, separados.' }
-    const teto = Math.min(Math.max(Number.parseInt(maximo, 10) || LIMITES.itens, 1), LIMITES.maximoDeItens)
     const abertos = await backlog()
     const plano = []
     for (const texto of pedidos) {
-      if (/^\d+\.\d+$/.test(texto)) {
+      const grupo = itensDoGrupo(texto, abertos)
+      if (grupo) {
+        if (!grupo.length) return { ok: false, mensagem: `Não há itens abertos na ${texto} do backlog. Nada foi planejado.` }
+        for (const item of grupo) plano.push({ titulo: `${item.id}: ${item.texto}`.slice(0, 120), pedido: pedidoDaTarefa(item) })
+      } else if (/^\d+\.\d+$/.test(texto)) {
         const item = abertos.find((i) => i.id === texto)
         if (!item) return { ok: false, mensagem: `Não há item ${texto} aberto no backlog. Nada foi planejado.` }
         plano.push({ titulo: `${item.id}: ${item.texto}`.slice(0, 120), pedido: pedidoDaTarefa(item) })
@@ -233,13 +251,21 @@ export function criarNoite({
         plano.push({ titulo: texto.slice(0, 120), pedido: texto })
       }
     }
+    // Sem número dito, cabe a etapa pedida inteira (até o teto da noite).
+    const teto = Math.min(Math.max(Number.parseInt(maximo, 10) || Math.max(LIMITES.itens, plano.length), 1), LIMITES.maximoDeItens)
     const fim = horaDeParar(ate, new Date(agora()))
     if (!fim) return { ok: false, mensagem: `Não entendi a hora de parar "${ate}". Diga como 06:30.` }
     const sobram = plano.length - teto
     noite = {
       id: new Date(agora()).toISOString().replace(/\D/g, '').slice(0, 12),
       fase: 'planejada',
-      plano: { itens: plano.slice(0, teto), ate: fim, acompanhar: acompanhar === 'ficar' ? 'ficar' : 'dormir', criadoEm: agora() },
+      plano: {
+        itens: plano.slice(0, teto),
+        ate: fim,
+        acompanhar: acompanhar === 'ficar' ? 'ficar' : 'dormir',
+        semLimite: sim(semLimite),
+        criadoEm: agora(),
+      },
     }
     gravar()
     const lista = noite.plano.itens.map((p, i) => `${i + 1}) ${p.titulo}`).join('; ')
@@ -248,7 +274,9 @@ export function criarNoite({
       mensagem:
         `Plano da noite, ainda sem começar: ${noite.plano.itens.length} ${noite.plano.itens.length === 1 ? 'item' : 'itens'} — ${lista}.` +
         (sobram > 0 ? ` ${sobram} ficaram de fora pelo limite de ${teto}.` : '') +
-        ` Paro às ${hhmm(fim)}, com até ${LIMITES.tentativas} tentativas por item e 3 minutos de observação de cada um no ar. ` +
+        ` Paro às ${hhmm(fim)}, com até ${LIMITES.tentativas} tentativas por item` +
+        (noite.plano.semLimite ? ', sem limite de voltas (cada item pode ir até a hora de parar)' : '') +
+        ' e 3 minutos de observação de cada um no ar. ' +
         'Arquivos sensíveis vão ao ar e ficam marcados; as travas de segurança nunca mudam. ' +
         `${noite.plano.acompanhar === 'ficar' ? 'Vou contar cada passo em voz.' : 'A voz fica muda até de manhã.'} ` +
         'De manhã, a branch vai ao GitHub com um pull request em rascunho. ' +
@@ -273,6 +301,7 @@ export function criarNoite({
       fase: 'rodando',
       ate: noite.plano.ate,
       silencio: noite.plano.acompanhar === 'dormir',
+      semLimite: noite.plano.semLimite === true,
       base,
       branch: base && base !== 'main' ? base : null,
       iniciadaEm: agora(),
@@ -322,7 +351,9 @@ export function criarNoite({
         ? `${item.pedido}\n\nA tentativa anterior não deu certo: ${String(item.motivoAnterior).slice(0, 1500)}\nComece de novo, corrigindo isso.`
         : item.pedido
       gravar()
-      const proposta = await autodev.acao('propor', { pedido })
+      // Sem limite de voltas, o prazo do item é a hora de parar da noite.
+      const limites = noite.semLimite ? { semLimite: true, prazoMs: Math.max(noite.ate - agora(), 10 * 60_000) } : undefined
+      const proposta = await autodev.acao('propor', { pedido, limites })
       const confirmada = proposta.ok ? await autodev.acao('confirmar') : proposta
       if (!confirmada.ok) {
         // O que impede um item impede todos: a cópia suja, um commit solto.

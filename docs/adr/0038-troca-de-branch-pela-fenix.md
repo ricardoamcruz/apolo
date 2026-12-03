@@ -79,7 +79,7 @@ de versão depender de mão humana ou de um atalho que derruba a voz.
   conferido.
 - A trava do gate lê o texto do comando: é contra engano, não contra má-fé.
 - Coberto em `fenix/test/trocar.test.mjs` (repositórios Git de verdade, com remoto),
-  `fenix/test/fenix.test.mjs` (pelo canal) e `scripts/troca.test.mjs` (a voz, o sim e
+  `fenix/test/fenix.test.mjs` (pelo canal) e `test/troca.test.mjs` (a voz, o sim e
   o gate).
 - Fica para a Fase 3.5: o modo em que o A.P.O.L.O. faz vários itens seguidos na mesma
   branch, sem o Ricardo confirmar e aprovar cada um. Hoje cada alteração ainda pede o

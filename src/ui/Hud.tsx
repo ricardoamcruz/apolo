@@ -63,7 +63,7 @@ function scramble(s: string, seed: number) {
 }
 
 /**
- * JARVIS's lines, arriving the way a computer would produce them.
+ * A.P.O.L.O.'s lines, arriving the way a computer would produce them.
  *
  * The hard part is not the effect, it is that the text underneath is *live*.
  * The store appends a token at a time, so this component re-renders dozens of
@@ -172,7 +172,7 @@ export function Hud() {
   const looking = useStore((s) => s.looking)
   const ui = useStore((s) => s.ui)
 
-  // accentFor folds JARVIS's overrides in over the phase colour, so one
+  // accentFor folds A.P.O.L.O.'s overrides in over the phase colour, so one
   // variable on the root carries a theme change into every .hud-* rule without
   // a single component knowing a theme exists.
   const atividade = useStore(atividadeAtual)
@@ -229,7 +229,7 @@ export function Hud() {
       <Sistemas />
 
       {/* A barra da direita ("SINAL") era um medidor do microfone, herdado do
-          JARVIS: enfeite que não dizia nada que o anel central já não diga, e
+          projeto original: enfeite que não dizia nada que o anel central já não diga, e
           que custava caro — era a única coisa aqui assinada em `level`, então o
           HUD inteiro re-renderizava a cada quadro de áudio. O nível continua no
           store e continua pulsando o reator; só a leitura saiu. */}

@@ -1,6 +1,7 @@
 import { BRIDGE_HTTP_URL } from '../config'
 import { connectGemini } from './voz/gemini'
 import { connectOpenAi } from './voz/openai'
+import { criarEscolhaDeModelo } from './voz/surdez'
 import { diag, logVoz, type RealtimeHandlers, type RealtimeSession, type SessionGrant } from './voz/types'
 
 /**
@@ -35,12 +36,20 @@ async function grant(reserva = 0): Promise<SessionGrant> {
   return res.json()
 }
 
-export async function connectRealtime(h: RealtimeHandlers, reserva = 0): Promise<RealtimeSession> {
+/** Uma só para a página: chamar pelo nome não volta ao modelo que acabou de travar. */
+const escolha = criarEscolhaDeModelo()
+
+/**
+ * Abre a voz. Sem `reserva`, o modelo é o que está respondendo (docs/adr/0042): uma
+ * falha passa ao seguinte, e um sucesso o fixa.
+ */
+export async function connectRealtime(h: RealtimeHandlers, pedida?: number): Promise<RealtimeSession> {
+  const reserva = pedida ?? escolha.proximo()
   diag.state = 'conectando'
   diag.lastError = ''
   let g: SessionGrant
   const inicio = Date.now()
-  logVoz('pedindo a sessão de voz à ponte')
+  logVoz(`pedindo a sessão de voz à ponte${reserva ? ` (reserva ${reserva})` : ''}`)
   try {
     g = await grant(reserva)
   } catch (err) {
@@ -52,5 +61,19 @@ export async function connectRealtime(h: RealtimeHandlers, reserva = 0): Promise
   diag.provider = g.provider
   diag.model = g.model
   logVoz(`a ponte entregou a sessão em ${Date.now() - inicio} ms (${g.provider})`)
-  return g.provider === 'gemini' ? connectGemini(g, grant, h) : connectOpenAi(g, h)
+  if (g.provider !== 'gemini') return connectOpenAi(g, h)
+  const modelos = g.modelos ?? 1
+  try {
+    const sessao = await connectGemini(g, grant, h, reserva)
+    escolha.funcionou(reserva)
+    return sessao
+  } catch (err) {
+    const motivo = err instanceof Error ? err.message : String(err)
+    // Sem cota, o outro modelo usa a mesma; o resto pode ser só deste modelo.
+    if (!/limite gratuito/i.test(motivo)) {
+      escolha.falhou(reserva, modelos)
+      if (modelos > 1) logVoz(`o modelo ${g.model} não abriu; a próxima tentativa vai com o seguinte`)
+    }
+    throw err
+  }
 }

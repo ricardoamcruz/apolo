@@ -126,6 +126,8 @@ export function criarFenix(
   }
   /** A voz que não volta sozinha (docs/adr/0035), por serviço que a relata. */
   const recuperacoes = new Map()
+  // Só os serviços, sem a janela do Chrome: a Fênix não a abre nem estranha a falta dela.
+  const semJanela = config.ambiente?.APOLO_SEM_JANELA === '1'
   const recuperacaoDe = (nome) => {
     if (!recuperacoes.has(nome)) {
       const comando = config.servicos.find((x) => x.nome === nome)?.saude?.reabrir
@@ -135,7 +137,8 @@ export function criarFenix(
           log: registrarEvento,
           prazos: tempos.voz,
           recarregar: () => canal?.transmitir({ type: 'interface:recarregar' }),
-          reabrir: comando
+          semJanela,
+          reabrir: comando && !semJanela
             ? () => {
                 const [programa, ...args] = comando
                 execFile(programa, args, { cwd: config.repo, env: config.ambiente ?? process.env, timeout: 60_000 }, (err) => {

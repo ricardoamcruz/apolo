@@ -32,8 +32,15 @@ const R_TERRA = 6371008.8
 const DMIN = 1 + 700 / R_TERRA
 const DMAX = 6
 /** Abaixo deste raio na tela (km), a cidade se monta; entre ele e o seguinte, ela some aos poucos. */
-const CIDADE_KM = 200
-const CIDADE_SOME_KM = 280
+const CIDADE_KM = 260
+const CIDADE_SOME_KM = 420
+/**
+ * Entre estes raios (km), os pontos do globo dão lugar às ruas. Eles têm tamanho fixo
+ * na tela e se afastam ao descer: abaixo de uns 500 km viravam bolinhas soltas no
+ * escuro (03/12/2026). Somem com o zoom, cruzando com as ruas que chegam.
+ */
+const GLOBO_SOME_KM = 150
+const GLOBO_CHEIO_KM = 700
 /** Os blocos vetoriais: o índice diz o endereço da versão atual. */
 const BLOCOS = 'https://tiles.openfreemap.org/planet'
 const MAX_BLOCOS_NO_CACHE = 1500
@@ -44,7 +51,7 @@ const OURO = Math.PI * (3 - Math.sqrt(5))
 const PASSO_DO_MAR = 11
 const MAX_LOCAIS = 25
 /** O raio da calota mostrada para um lugar só, por tipo, quando a busca não diz o tamanho. */
-const CONTEXTO = { cidade: 6, estado: 9, pais: 16, lugar: 0.025, coordenada: 6, voce: 0.03 }
+const CONTEXTO = { cidade: 0.9, estado: 9, pais: 16, lugar: 0.025, coordenada: 6, voce: 0.03 }
 const CAMADA_DA_BUSCA = { cidade: 'city', estado: 'state', pais: 'country' }
 
 export async function ativar(apolo) {
@@ -420,6 +427,7 @@ export async function ativar(apolo) {
     fila.sort((a, b) => Math.hypot(a.x - meioX, a.y - meioY) - Math.hypot(b.x - meioX, b.y - meioY))
     // O zoom anterior só sai quando o novo cobriu a tela (ou demorou): sem buracos.
     const prontos = [...precisa].filter((k) => blocos.get(k)?.pontos).length
+    cobertura = precisa.size ? prontos / precisa.size : 0
     const cobriu = prontos >= precisa.size * 0.8 || relogio - zMudouEm > 2.5
     for (const b of blocos.values()) {
       if (precisa.has(b.chave)) continue
@@ -615,6 +623,116 @@ export async function ativar(apolo) {
     voce = null
   }
 
+  /* ------------------------------------- traços: os contornos
+   * Tudo neste mapa é ponto, inclusive a linha. Um traço é a linha amostrada em
+   * pontos equidistantes no chão, cada um sabendo o quanto já se andou (aT): é por
+   * isso que o traço se desenha de uma ponta à outra e a luz corre por ele.
+   */
+
+  /** @type {Set<{ pontos: any, material: any, chegada: number }>} */
+  const tracos = new Set()
+
+  function criarTraco(linhas, { alvoDePontos = 900, altura = 0.00006, tamanho = 0.0036, corDe = 'contraste', onda = 1 } = {}) {
+    const pos = []
+    const ts = []
+    let metros = 0
+    for (const linha of linhas) {
+      const r = pontosDaLinha(linha, { alvoDePontos: Math.round(alvoDePontos / linhas.length), altura })
+      if (!r.t.length) continue
+      // Cada anel se desenha por inteiro; uma rota, de ponta a ponta.
+      for (const v of r.pos) pos.push(v)
+      for (const v of r.t) ts.push(v)
+      metros += r.metros
+    }
+    if (!pos.length) return null
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3))
+    g.setAttribute('aT', new THREE.BufferAttribute(new Float32Array(ts), 1))
+    const material = new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: corDe === 'interface' ? cor.interface : cor.contraste },
+        uTamanho: { value: tamanho },
+        uSize: { value: tamanho * pxPorUnidade },
+        uChegada: { value: 0 },
+        uAlfa: { value: 1 },
+        uTime: { value: 0 },
+        uOnda: { value: onda },
+      },
+      vertexShader: VERTEX_TRACO,
+      fragmentShader: FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+    const pontos = new THREE.Points(g, material)
+    pontos.frustumCulled = false
+    globo.add(pontos)
+    const traco = { pontos, material, metros, chegada: 0 }
+    tracos.add(traco)
+    return traco
+  }
+
+  function removerTraco(traco) {
+    if (!traco) return
+    tracos.delete(traco)
+    globo.remove(traco.pontos)
+    traco.pontos.geometry.dispose()
+    traco.material.dispose()
+  }
+
+  /** Um objeto invisível no globo, só para um rótulo saber onde está na tela. */
+  function fincar(lat, lon) {
+    const o = new THREE.Object3D()
+    o.position.copy(vetor(lat, lon))
+    globo.add(o)
+    return o
+  }
+
+  /* --------------------------------------------------- os destaques */
+
+  /** Contornos de região e raios na tela: { nome, lat, lon, traco, el, marca, contexto } */
+  const destaques = []
+
+  function limparDestaques() {
+    for (const d of destaques.splice(0)) {
+      removerTraco(d.traco)
+      d.el.remove()
+      globo.remove(d.marca)
+    }
+  }
+
+  /** O contorno de uma região, pelo Nominatim. Só na memória: um polígono é grande. */
+  const contornos = new Map()
+  async function buscarContorno(nome, tipo) {
+    const chave = `${tipo ?? ''}|${nome.toLowerCase()}`
+    if (contornos.has(chave)) return contornos.get(chave)
+    const feicao = { cidade: 'city', estado: 'state', pais: 'country' }[tipo]
+    const url =
+      'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&polygon_geojson=1&polygon_threshold=0.004' +
+      `&accept-language=pt-BR&q=${encodeURIComponent(nome)}${feicao ? `&featureType=${feicao}` : ''}`
+    let achado = null
+    try {
+      await vezDoNominatim()
+      const r = (await pedirJson(url))?.[0]
+      if (r) {
+        const b = (r.boundingbox ?? []).map(Number) // sul, norte, oeste, leste
+        const e = r.address ?? {}
+        achado = {
+          lat: Number(r.lat),
+          lon: Number(r.lon),
+          contexto: contextoDaCaixa(b.length === 4 ? [b[2], b[1], b[3], b[0]] : null, tipo),
+          onde: ondeFica(r.name, e.city ?? e.town ?? e.village, e.state, e.country),
+          aneis: aneisDoContorno(r.geojson),
+        }
+        osm = true
+      }
+    } catch {
+      achado = null
+    }
+    contornos.set(chave, achado)
+    return achado
+  }
+
   /* --------------------------------------------- abrir e fechar */
 
   // fechado → abrindo → aberto → fechando → fechado
@@ -645,6 +763,7 @@ export async function ativar(apolo) {
     tela.style.pointerEvents = 'none'
     limparMarcadores()
     esconderVoce()
+    limparDestaques()
     osm = false
     voar({ lat: vista.lat, lon: vista.lon, d: dDoNucleo() })
   }
@@ -826,12 +945,59 @@ export async function ativar(apolo) {
       return `A localização dele está marcada no mapa, na terceira cor${precisao}.`
     }
     if (acao === 'limpar') {
-      const n = marcadores.length + (voce ? 1 : 0)
+      const n = marcadores.length + (voce ? 1 : 0) + destaques.length
       limparMarcadores()
       esconderVoce()
+      limparDestaques()
       osm = false
       if (estado !== 'fechado') voar({ lat: vista.lat, lon: vista.lon, d: dGlobo() })
-      return n ? 'Marcadores removidos.' : 'Não havia marcadores.'
+      return n ? 'Mapa limpo.' : 'Não havia nada no mapa.'
+    }
+    if (acao === 'destacar') {
+      const pedidos = Array.isArray(args.locais) ? args.locais : []
+      if (!pedidos.length) return 'Nenhuma região foi dada para destacar.'
+      const raioKmPedido = Number(args.raio_km)
+      const tipoPedido = typeof args.tipo === 'string' ? args.tipo : undefined
+      if (estado === 'fechado' || estado === 'fechando') abrir()
+      const feitos = []
+      const faltando = []
+      for (const bruto of pedidos.slice(0, 8)) {
+        const nome = String(bruto?.nome ?? '').trim()
+        if (!nome) continue
+        let ponto = null
+        if (Number.isFinite(Number(bruto?.lat)) && Number.isFinite(Number(bruto?.lon))) {
+          ponto = { lat: Number(bruto.lat), lon: Number(bruto.lon), contexto: CONTEXTO.coordenada, aneis: [] }
+        } else if (/^(aqui|minha localiza|onde eu estou)/i.test(nome) && voce) {
+          ponto = { lat: voce.lat, lon: voce.lon, contexto: CONTEXTO.voce, aneis: [] }
+        } else {
+          ponto = await buscarContorno(nome, tipoPedido)
+        }
+        if (!ponto) {
+          faltando.push(nome)
+          continue
+        }
+        // Com raio pedido (ou sem contorno), um círculo do tamanho do lugar.
+        const km = Number.isFinite(raioKmPedido) && raioKmPedido > 0 ? raioKmPedido : 0
+        const aneis = km || !ponto.aneis?.length ? [anelDoRaio(ponto.lat, ponto.lon, km || ponto.contexto * 111.32, 200)] : ponto.aneis
+        const traco = criarTraco(aneis, { alvoDePontos: 1100, tamanho: 0.0042 })
+        if (!traco) {
+          faltando.push(nome)
+          continue
+        }
+        const el = div('atlas-rotulo atlas-destaque')
+        el.append(document.createTextNode(nome.split(',')[0].trim().toUpperCase()))
+        if (km) el.append(span('atlas-coord', `raio de ${km.toLocaleString('pt-BR')} km`))
+        rotulos.append(el)
+        const d = { nome, lat: ponto.lat, lon: ponto.lon, traco, el, marca: fincar(ponto.lat, ponto.lon), contexto: km ? km / 111.32 : ponto.contexto }
+        destaques.push(d)
+        feitos.push(ponto.onde ? `${nome} (${ponto.onde})` : nome)
+      }
+      if (!feitos.length) return `Não consegui destacar: ${faltando.join(', ') || 'nada'}.`
+      const quadro = enquadrar([...destaques, ...marcadores, ...(voce ? [voce] : [])])
+      if (montagem < 0.55) vooPendente = quadro
+      else voar(quadro)
+      const naoDeu = faltando.length ? ` Não achei: ${faltando.join(', ')}.` : ''
+      return `${feitos.length === 1 ? 'Destaquei' : `Destaquei ${feitos.length} regiões`} no mapa: ${feitos.join('; ')}.${naoDeu}`
     }
     if (acao === 'enquadrar') {
       if (estado === 'fechado') return 'O mapa está fechado.'
@@ -872,10 +1038,11 @@ export async function ativar(apolo) {
   apolo.descreverTela(() => {
     if (estado === 'fechado' || estado === 'fechando') return ''
     const comVoce = voce ? ' A localização dele também está no mapa.' : ''
+    const comDestaques = destaques.length ? ` Em destaque: ${destaques.map((d) => d.nome).join('; ')}.` : ''
     return (
       (marcadores.length
         ? `O mapa está aberto com ${marcadores.length === 1 ? 'um marcador' : `${marcadores.length} marcadores`}: ${listar(marcadores)}.`
-        : 'O mapa está aberto, sem marcadores.') + comVoce
+        : 'O mapa está aberto, sem marcadores.') + comVoce + comDestaques
     )
   })
   // Só fecha a pedido: "feche o mapa", Esc ou a espera pedida. Uma limpeza de tela
@@ -982,6 +1149,8 @@ export async function ativar(apolo) {
   let relogio = 0
   let ultimaEscolha = 0
   let cidadeAlfa = 0
+  /** Quanto da tela a cidade já cobre (0 a 1): o globo só cede o lugar nessa medida. */
+  let cobertura = 0
   let rodando = false
   const qx = new THREE.Quaternion()
   const qy = new THREE.Quaternion()
@@ -1189,7 +1358,7 @@ export async function ativar(apolo) {
         }
       } else {
         b.alfa = Math.min(1, b.alfa + dt / 0.3)
-        b.chegada = Math.min(1, b.chegada + dt / 1.3)
+        b.chegada = Math.min(1, b.chegada + dt / 0.6)
         cidadeNaTela++
       }
       const u = b.material.uniforms
@@ -1198,7 +1367,11 @@ export async function ativar(apolo) {
       u.uTime.value = relogio
     }
     if (!querCidade && !blocos.size && ancoraVetor && km > CIDADE_SOME_KM * 3) ancoraVetor = null
-    const temCidade = cidadeNaTela > 0 ? cidadeAlfa : 0
+    // O globo só cede o que a cidade já cobre: um bloco sozinho não apaga o mundo, e a
+    // tela nunca fica um buraco preto com uns pontos soltos (03/12/2026).
+    const temCidade = cidadeNaTela > 0 ? cidadeAlfa * THREE.MathUtils.smoothstep(cobertura, 0.15, 0.6) : 0
+    // De perto, o globo cede às ruas; sem elas ainda, fica um fundo fraco, nunca o vazio.
+    const globoDePerto = Math.max(THREE.MathUtils.smoothstep(km, GLOBO_SOME_KM, GLOBO_CHEIO_KM), 0.3 * (1 - temCidade))
 
     // De longe, a camada leve; de perto, a densa. Perto, o outro lado do mundo some.
     const longe = THREE.MathUtils.smoothstep(vista.d, 1.42, 1.85)
@@ -1215,8 +1388,8 @@ export async function ativar(apolo) {
     }
     matTerra.uniforms.uAlfa.value = longe * surgir
     // Com a cidade na tela, os pontos grossos do globo dão lugar a ela.
-    matPerto.uniforms.uAlfa.value = (1 - longe) * surgir * (1 - 0.85 * temCidade)
-    matMar.uniforms.uAlfa.value = 0.16 * (0.4 + 0.6 * fundo) * surgir * (1 - temCidade)
+    matPerto.uniforms.uAlfa.value = (1 - longe) * surgir * globoDePerto
+    matMar.uniforms.uAlfa.value = 0.16 * (0.4 + 0.6 * fundo) * surgir * globoDePerto
     pontosTerra.visible = longe > 0.01
     pontosPerto.visible = longe < 0.99 && montagem > 0.9
     matAr.uniforms.uColor.value.copy(cor.interface)
@@ -1302,6 +1475,24 @@ export async function ativar(apolo) {
       voce.el.style.opacity = vis ? '1' : '0'
     }
 
+    // Os traços (os destaques): desenham-se de uma ponta à outra e somem com a montagem.
+    const tracosVisiveis = THREE.MathUtils.smoothstep(montagem, 0.55, 1)
+    for (const t of tracos) {
+      t.chegada = Math.min(1, t.chegada + dt / 1.5)
+      const u = t.material.uniforms
+      u.uChegada.value = t.chegada
+      u.uTime.value = relogio
+      u.uAlfa.value = tracosVisiveis
+      u.uSize.value = u.uTamanho.value * pxPorUnidade
+    }
+
+    // Os rótulos dos destaques, na mesma régua dos marcadores.
+    for (const d of destaques) {
+      const p = naTela(d.marca)
+      d.el.style.transform = `translate(${Math.round(p.x + 10)}px, ${Math.round(p.y - 9)}px)`
+      d.el.style.opacity = p.frente > 0.05 && montagem > 0.7 ? '1' : '0'
+    }
+
     desenharNomes(temCidade, w, h)
 
     const visivel = estado === 'aberto' || (estado === 'abrindo' && montagem > 0.5)
@@ -1324,6 +1515,7 @@ export async function ativar(apolo) {
     observador.disconnect()
     limparMarcadores()
     esconderVoce()
+    limparDestaques()
     limparBlocos()
     trabalhador.terminate()
     URL.revokeObjectURL(trabalhadorUrl)
@@ -1419,10 +1611,11 @@ const VERTEX_CIDADE = /* glsl */ `
   void main() {
     float k = clamp(uChegada * 1.6 - aSeed * 0.6, 0.0, 1.0);
     float e = k * k * (3.0 - 2.0 * k);
+    // Um assentar curto, quase no lugar: subir de longe virava um enxame boiando no escuro.
     vec3 inicio = position + vec3(
-      (acaso(aSeed * 91.7) - 0.5) * uEscala * 0.5,
-      (acaso(aSeed * 37.3) - 0.5) * uEscala * 0.5,
-      (0.35 + acaso(aSeed * 13.1) * 0.65) * uEscala);
+      (acaso(aSeed * 91.7) - 0.5) * uEscala * 0.03,
+      (acaso(aSeed * 37.3) - 0.5) * uEscala * 0.03,
+      acaso(aSeed * 13.1) * uEscala * 0.05);
     vec3 p = mix(inicio, position, e);
     float c = aClasse;
     // 0 expressa, 1 principal, 2 secundária, 3 terciária, 4 rua, 5 serviço, 6 água, 7 córrego, 8 parque, 9 trilho
@@ -1433,6 +1626,25 @@ const VERTEX_CIDADE = /* glsl */ `
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     float tam = c < 1.5 ? 1.25 : (c > 5.5 && c < 6.5) ? 1.15 : c > 7.5 ? 0.85 : 1.0;
     gl_PointSize = clamp(uSize * tam / -mv.z, 1.2, 5.5);
+    gl_Position = projectionMatrix * mv;
+  }
+`
+
+/**
+ * O traço: os contornos. `aT` é o quanto já se andou, de 0 a 1; `uChegada`
+ * avança e o traço se desenha de uma ponta à outra. Depois, uma luz corre por ele.
+ */
+const VERTEX_TRACO = /* glsl */ `
+  attribute float aT;
+  uniform float uSize, uChegada, uAlfa, uTime, uOnda;
+  varying float vAlpha, vCosta;
+  void main() {
+    float apareceu = smoothstep(aT - 0.05, aT + 0.01, uChegada);
+    float onda = 0.5 + 0.5 * sin((aT * 26.0 - uTime * 1.9) * 3.14159);
+    vAlpha = apareceu * uAlfa * mix(0.62, 0.42 + 0.85 * pow(onda, 4.0), uOnda);
+    vCosta = 0.15 * uOnda;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    gl_PointSize = clamp(uSize / -mv.z, 1.3, 9.0);
     gl_Position = projectionMatrix * mv;
   }
 `
@@ -1458,6 +1670,7 @@ const CSS = `
     color: var(--atlas-cor); font: 300 10px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .22em; text-transform: uppercase;
   }
   .atlas-grupo { font-size: 12px; }
+  .atlas-destaque { letter-spacing: .2em; }
   .atlas-voce { color: var(--atlas-terceira); text-shadow: 0 0 8px color-mix(in srgb, var(--atlas-terceira) 60%, transparent); }
   .atlas-voce::before { background: var(--atlas-terceira); }
   .atlas-tela { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; touch-action: none; cursor: grab; }
@@ -1720,4 +1933,137 @@ export function processarBloco(buf, p) {
   const seed = new Float32Array(m)
   for (let k = 0; k < m; k++) seed[k] = Math.random()
   return { pos: new Float32Array(pos), cls: new Float32Array(cls), seed, lugares }
+}
+
+/* ------------------------------------------------- os contornos (destacar)
+ * Funções puras: nada de three.js, de rede nem de tela. É o que os testes cobrem
+ * (test/atlas.test.mjs), porque é onde a conta pode estar errada.
+ */
+
+const GRAU = Math.PI / 180
+const RAIO_KM = 6371.0088
+
+/** O vetor unitário de uma coordenada, na convenção do globo (lat 0/lon 0 olha +z). */
+const unitario = (lat, lon) => [
+  Math.cos(lat * GRAU) * Math.sin(lon * GRAU),
+  Math.sin(lat * GRAU),
+  Math.cos(lat * GRAU) * Math.cos(lon * GRAU),
+]
+
+/** A distância em metros entre duas coordenadas, pelo grande círculo. */
+export function distanciaEmMetros(latA, lonA, latB, lonB) {
+  const dLat = (latB - latA) * GRAU
+  const dLon = (lonB - lonA) * GRAU
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(latA * GRAU) * Math.cos(latB * GRAU) * Math.sin(dLon / 2) ** 2
+  return 2 * RAIO_KM * 1000 * Math.asin(Math.min(1, Math.sqrt(a)))
+}
+
+/**
+ * Uma linha de coordenadas (`[[lon, lat], ...]`) virando pontos equidistantes sobre o
+ * globo, cada um com o quanto já se andou (`t`, de 0 a 1). Sem `passoM`, o passo sai do
+ * comprimento da linha e do alvo de pontos: uma rota de 3 km e uma de 3.000 km custam
+ * o mesmo na placa de vídeo.
+ *
+ * @param {number[][]} coords os pontos da linha, em [lon, lat]
+ * @param {{ passoM?: number, alvoDePontos?: number, altura?: number }} opcoes
+ *   `altura` em raios da Terra: a rota fica um fio acima do chão, para não brigar com ele.
+ */
+export function pontosDaLinha(coords, { passoM = 0, alvoDePontos = 900, altura = 0.00006 } = {}) {
+  const limpos = (coords ?? []).filter((c) => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1]))
+  if (limpos.length < 2) return { pos: [], t: [], metros: 0 }
+  const trechos = []
+  let metros = 0
+  for (let i = 1; i < limpos.length; i++) {
+    const d = distanciaEmMetros(limpos[i - 1][1], limpos[i - 1][0], limpos[i][1], limpos[i][0])
+    trechos.push(d)
+    metros += d
+  }
+  if (!metros) return { pos: [], t: [], metros: 0 }
+  const passo = passoM > 0 ? passoM : Math.min(50_000, Math.max(12, metros / Math.max(10, alvoDePontos)))
+  const pos = []
+  const t = []
+  const escala = 1 + altura
+  const empurrar = (lat, lon, andado) => {
+    const v = unitario(lat, lon)
+    pos.push(v[0] * escala, v[1] * escala, v[2] * escala)
+    t.push(Math.min(1, andado / metros))
+  }
+  let andado = 0
+  let proximo = 0
+  for (let i = 1; i < limpos.length; i++) {
+    const [lon0, lat0] = limpos[i - 1]
+    const [lon1, lat1] = limpos[i]
+    const d = trechos[i - 1]
+    if (!d) continue
+    // O menor caminho em longitude: uma linha que cruza o antimeridiano não dá a volta.
+    const dLon = (((lon1 - lon0 + 540) % 360) - 180)
+    while (proximo <= andado + d) {
+      const k = (proximo - andado) / d
+      empurrar(lat0 + (lat1 - lat0) * k, lon0 + dLon * k, proximo)
+      proximo += passo
+    }
+    andado += d
+  }
+  // A última ponta sempre entra: uma rota que não chega ao destino parece errada.
+  const [lonF, latF] = limpos.at(-1)
+  empurrar(latF, lonF, metros)
+  return { pos, t, metros }
+}
+
+/** Um círculo de raio `km` em volta de um ponto, em `n` coordenadas [lon, lat]. */
+export function anelDoRaio(lat, lon, km, n = 180) {
+  const raio = Math.max(0.05, km) / RAIO_KM
+  const centro = lat * GRAU
+  const aneis = []
+  for (let i = 0; i <= n; i++) {
+    const rumo = (i / n) * 2 * Math.PI
+    const la = Math.asin(Math.sin(centro) * Math.cos(raio) + Math.cos(centro) * Math.sin(raio) * Math.cos(rumo))
+    const lo =
+      lon * GRAU + Math.atan2(Math.sin(rumo) * Math.sin(raio) * Math.cos(centro), Math.cos(raio) - Math.sin(centro) * Math.sin(la))
+    aneis.push([(((lo / GRAU + 540) % 360) - 180), la / GRAU])
+  }
+  return aneis
+}
+
+/**
+ * Os anéis de um contorno do Nominatim (`polygon_geojson`), do maior para o menor e
+ * só os que valem na tela: um país com mil ilhas não vira um milhão de pontos.
+ */
+export function aneisDoContorno(geojson, maxAneis = 6) {
+  const bruto = []
+  const juntar = (g) => {
+    if (!g || typeof g !== 'object') return
+    if (g.type === 'Polygon') bruto.push(...(g.coordinates ?? []))
+    else if (g.type === 'MultiPolygon') for (const p of g.coordinates ?? []) bruto.push(...p)
+    else if (g.type === 'LineString') bruto.push(g.coordinates ?? [])
+    else if (g.type === 'MultiLineString') bruto.push(...(g.coordinates ?? []))
+    else if (g.type === 'GeometryCollection') for (const x of g.geometries ?? []) juntar(x)
+    else if (g.type === 'Point' && Array.isArray(g.coordinates)) bruto.push([g.coordinates])
+  }
+  juntar(geojson)
+  const aneis = bruto
+    .filter((a) => Array.isArray(a) && a.length > 2)
+    .map((a) => ({ a, caixa: medidaDoAnel(a) }))
+    .sort((x, y) => y.caixa - x.caixa)
+    .slice(0, maxAneis)
+  if (!aneis.length) return []
+  // Ilhas mil vezes menores que o corpo principal não aparecem: só sujam a tela.
+  const maior = aneis[0].caixa
+  return aneis.filter((x) => x.caixa > maior / 400).map((x) => x.a)
+}
+
+/** O tamanho de um anel, em graus: a diagonal da caixa que o cerca. */
+function medidaDoAnel(anel) {
+  let n = -90
+  let s = 90
+  let o = 180
+  let l = -180
+  for (const c of anel) {
+    if (!Array.isArray(c) || !Number.isFinite(c[0]) || !Number.isFinite(c[1])) continue
+    n = Math.max(n, c[1])
+    s = Math.min(s, c[1])
+    o = Math.min(o, c[0])
+    l = Math.max(l, c[0])
+  }
+  return Math.hypot(n - s, (l - o) * Math.cos(((n + s) / 2) * GRAU))
 }

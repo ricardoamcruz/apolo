@@ -5,12 +5,12 @@
 
 ## Contexto
 
-A interface web (RF-08, Fase 1) é o fork do HUD do JARVIS. O nome, a persona e
+A interface web (RF-08, Fase 1) é o HUD herdado do projeto de origem. O nome, a persona e
 os textos já estão em pt-BR, e a abertura já perdeu o reator e o esquema da
 armadura (03/11/2026), mas o visual ainda é o do projeto-base: cromo de enfeite
 herdado, tipografia escrita à mão em onze regras de CSS, uma marca violeta em
 `public/favicon.svg` que não é do A.P.O.L.O. — e que nem estava ligada no
-`index.html` — e o identificador `__jarvis` no console.
+`index.html` — e o identificador antigo no console.
 
 Falta decidir o que é "a cara dele" e, antes disso, onde essa cara mora. Sem
 isso, cada mudança visual é uma caça a valores repetidos pela folha de estilo, e
@@ -48,7 +48,7 @@ Duas restrições pesam na decisão:
 5. **Uma só família monoespaçada.** As leituras de instrumento e o painel de
    diagnóstico usavam a mono do sistema, o resto usava a do projeto; agora todas
    usam `--font-mono`, cuja pilha de reserva é a mono do sistema.
-6. **O nome vale também no console.** `window.__jarvis` passa a `window.__apolo`
+6. **O nome vale também no console.** o identificador antigo do console passa a `window.__apolo`
    (só no servidor de desenvolvimento).
 
 ## Consequências
@@ -71,10 +71,10 @@ Pendente, nesta ordem:
   violeta, verde). Decidir com o Ricardo se o A.P.O.L.O. fica no ciano ou vai
   para a paleta de *Horizon* (âmbar sobre azul profundo); é escolha dele, não do
   agente, e entra como revisão desta ADR.
-- **O núcleo 3D.** O reator ainda é o do JARVIS. Trocar a geometria é o maior
+- **O núcleo 3D.** O reator ainda é o herdado. Trocar a geometria é o maior
   item visual que resta e precisa de uma decisão antes do código.
 - **Painel de status (RF-12)** na barra lateral.
-- **Variáveis `JARVIS_*`** do ambiente, que não são visuais mas são a mesma
+- **Variáveis do ambiente com o nome antigo** (renomeadas para `APOLO_*` em 03/12/2026), que não são visuais mas são a mesma
   dívida de nome.
 
 ## Revisão de 12/11/2026: paleta, núcleo e ícones escolhidos

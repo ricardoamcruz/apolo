@@ -53,5 +53,5 @@ sem ir ao ar, porque precisa de leitura antes de rodar.
   não cria branch, soma commits nela.
 - `fenix/src/versoes.mjs` (`aprovar`), `bridge/autodev/index.mjs` (`impedimento`,
   `aprovar`) e `bridge/git.mjs` (PR já existente) mudaram; testes em
-  `fenix/test/versoes.test.mjs`, `scripts/autodev.test.mjs`, `scripts/git.test.mjs`
-  e o e2e (`scripts/e2e/autodev.mjs`).
+  `fenix/test/versoes.test.mjs`, `test/autodev.test.mjs`, `test/git.test.mjs`
+  e o e2e (`test/e2e/autodev.mjs`).

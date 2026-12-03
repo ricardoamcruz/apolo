@@ -42,11 +42,14 @@ const LIBERADOS = new Set(['.env.example'])
 
 /**
  * A F.Ê.N.I.X. confere a mesma lista (fenix.config.json, "protecao"), porque é ela
- * quem coloca a alteração no ar; scripts/fenix.test.mjs cobra que as duas batam.
+ * quem coloca a alteração no ar; test/fenix.test.mjs cobra que as duas batam.
  */
 export const SENSIVEIS = [
   // A F.Ê.N.I.X., quem a configura e o que ela roda na partida e nas rotinas.
   /^scripts\//,
+  // Os testes guardam as travas, e os atalhos manuais sobem tudo.
+  /^test\//,
+  /^manual\//,
   /^bridge\/autodev\//,
   /^fenix\//,
   /^fenix\.config\.json$/,
@@ -98,7 +101,7 @@ export const SENSIVEIS = [
 /**
  * O que nem o modo noturno muda, mesmo com os sensíveis liberados (docs/adr/0040):
  * uma noite não pode afrouxar as próprias travas. A F.Ê.N.I.X. confere a mesma lista
- * ("nuncaDeNoite" no fenix.config.json), e scripts/fenix.test.mjs cobra que batam.
+ * ("nuncaDeNoite" no fenix.config.json), e test/fenix.test.mjs cobra que batam.
  */
 export const TRAVAS_DA_NOITE = [
   /^bridge\/gate\.mjs$/,

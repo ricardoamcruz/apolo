@@ -7,6 +7,12 @@ set -uo pipefail
 INTERFACE="https://localhost:${PORT:-5173}"
 PERFIL="$HOME/.apolo/chrome"
 
+# Só os serviços, sem a janela (APOLO_SEM_JANELA=1): nada a abrir.
+if [ "${APOLO_SEM_JANELA:-}" = "1" ]; then
+  echo "APOLO_SEM_JANELA=1: a interface não é aberta; ela segue em $INTERFACE."
+  exit 0
+fi
+
 if [ "${1:-}" = "--de-novo" ]; then
   # Só o processo principal deste perfil; os auxiliares saem com ele.
   NOSSO="/Contents/MacOS/Google Chrome --user-data-dir=$PERFIL "

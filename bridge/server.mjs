@@ -58,6 +58,7 @@ import { acionarAncora, estadoDaAncora, lembreteDaAncora, textoDaAncora } from '
 import { execFile as execFileCb } from 'node:child_process'
 import { promisify } from 'node:util'
 import { criarPreferencias } from './preferencias.mjs'
+import { TEXTO_DO_LOGIN, falhaDeLogin } from './loginDoClaude.mjs'
 import {
   CAMINHO_DA_MIDIA,
   CAMINHO_DO_HERMES,
@@ -89,7 +90,7 @@ import {
   vigiarExtensoes,
 } from './plugaveis.mjs'
 
-const PORT = Number(process.env.JARVIS_BRIDGE_PORT ?? 8787)
+const PORT = Number(process.env.APOLO_BRIDGE_PORT ?? 8787)
 
 /**
  * As extensões plugáveis (docs/adr/0033): lidas na partida e de novo a cada
@@ -120,10 +121,10 @@ process.on('unhandledRejection', (err) => {
 })
 
 /**
- * The orchestrator model. Override with JARVIS_MODEL to trade quality for pace
+ * The orchestrator model. Override with APOLO_MODEL to trade quality for pace
  * — claude-sonnet-5 is noticeably snappier on camera if Opus feels slow.
  */
-const MODEL = process.env.JARVIS_MODEL ?? 'claude-opus-5'
+const MODEL = process.env.APOLO_MODEL ?? 'claude-opus-5'
 
 /**
  * How hard the model thinks before answering.
@@ -140,7 +141,7 @@ const MODEL = process.env.JARVIS_MODEL ?? 'claude-opus-5'
  * matters more than pace; drop back to 'low' when filming and every second of
  * dead air shows.
  */
-const EFFORT = process.env.JARVIS_EFFORT ?? 'high'
+const EFFORT = process.env.APOLO_EFFORT ?? 'high'
 /** No celular, responder logo vale mais que a segunda olhada (docs/adr/0020). */
 const ESFORCO_DO_CELULAR = process.env.APOLO_CELULAR_ESFORCO ?? 'low'
 
@@ -451,7 +452,7 @@ const FILE_ROOTS = [
   // still write it to /tmp. Dropping one of them loses real panels.
   tmpdir(),
   '/tmp',
-  ...(process.env.JARVIS_FILE_ROOTS ?? '')
+  ...(process.env.APOLO_FILE_ROOTS ?? '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean),
@@ -475,7 +476,7 @@ const withinRoots = (real) =>
 /**
  * Remote media, fetched by the bridge instead of by the page.
  *
- * JARVIS used to refuse to show anything he found on the web, and the refusal
+ * A.P.O.L.O. used to refuse to show anything he found on the web, and the refusal
  * was not squeamishness — a bare <img src="https://some-cdn/..."> in a panel
  * genuinely did not work. Three reasons, and all three are fixed by moving the
  * fetch to this side of the wire:
@@ -891,7 +892,7 @@ const wss = new WebSocketServer({
     if (!originAllowed(origin)) {
       console.warn(
         `[apolo] websocket recusado da origem ${origin ?? '(nenhuma)'}` +
-          ' — ajuste JARVIS_ALLOWED_ORIGINS para permitir',
+          ' — ajuste APOLO_ALLOWED_ORIGINS para permitir',
       )
       return done(false, 403, 'Forbidden')
     }
@@ -1140,11 +1141,31 @@ const aurora = criarClienteAurora({
  * só repassa: a escolha fica com a A.U.R.O.R.A., fora do repositório. Vale no PC e
  * no celular, porque é o mesmo bom dia nos dois.
  */
-async function temasDasNoticias({ listar, tirar, incluir, porTema, restaurar }) {
+async function temasDasNoticias({ listar, tirar, incluir, porTema, restaurar, detalhar }) {
   if (!aurora) return { ok: false, mensagem: 'A Aurora não está configurada: falta APOLO_AURORA_TOKEN no .env.local.' }
+  if (typeof detalhar === 'string') return textoDoDetalhe(await aurora.detalhar(detalhar))
   const r = listar ? await aurora.temas() : await aurora.editarTemas({ tirar, incluir, porTema, restaurar })
   if (!r.ok) return { ok: false, mensagem: r.mensagem ?? 'Não consegui falar com a Aurora.' }
   return { ok: true, mensagem: listar ? textoDosTemas(r) : `${r.mensagem} A mudança vale a partir do próximo bom dia.` }
+}
+
+/** A notícia em detalhe, como a voz deve contar (docs/adr/0043). */
+function textoDoDetalhe(r) {
+  if (!r.ok) {
+    return {
+      ok: false,
+      mensagem:
+        `${r.mensagem ?? 'Não consegui detalhar a notícia.'} Diga isso a ele em uma frase. Só se ele pedir uma ` +
+        'pesquisa mais funda use executar_tarefa, avisando antes que leva alguns minutos.',
+    }
+  }
+  const corpo = r.texto || r.resumo || ''
+  return {
+    ok: true,
+    mensagem:
+      `Notícia de ${r.fonte}: "${r.titulo}".\n${corpo}\n` +
+      'Conte em poucas frases faladas o que aconteceu e por quê, sem ler o texto inteiro. Se ele quiser mais, ofereça o resto.',
+  }
 }
 
 /** Rotinas longas (o app do iPhone) levam até 45 minutos. */
@@ -1225,7 +1246,7 @@ console.log(`[apolo] agente de tarefas: ${MODEL} · esforço ${EFFORT}`)
 console.log(
   `[apolo] ambiente: ${Object.keys(process.env).length} variáveis; da voz e do A.P.O.L.O.: ` +
     (Object.keys(process.env)
-      .filter((n) => /^(APOLO_|JARVIS_|GEMINI_|GOOGLE_|OPENAI_)/.test(n))
+      .filter((n) => /^(APOLO_|GEMINI_|GOOGLE_|OPENAI_)/.test(n))
       .sort()
       .join(' ') || 'nenhuma'),
 )
@@ -1540,7 +1561,7 @@ const atender = (socket, { celular = false } = {}) => {
       effort: celular ? ESFORCO_DO_CELULAR : EFFORT,
       maxTurns: 24,
       permissionMode: 'default',
-      // Without this the SDK only emits whole assistant messages, and JARVIS
+      // Without this the SDK only emits whole assistant messages, and A.P.O.L.O.
       // would sit silent until the entire answer was written. Partial events
       // are what let speech start on the first finished sentence.
       includePartialMessages: true,
@@ -1549,10 +1570,11 @@ const atender = (socket, { celular = false } = {}) => {
   })
 
   // Pump the session's output stream to the browser for as long as it lives.
+  let semLogin = false
   ;(async () => {
     try {
       for await (const msg of session) {
-        if (process.env.JARVIS_DEBUG === '1') {
+        if (process.env.APOLO_DEBUG === '1') {
           console.log('[msg]', msg.type, msg.event?.type ?? '')
         }
 
@@ -1561,7 +1583,7 @@ const atender = (socket, { celular = false } = {}) => {
           // This is the ONLY place spoken text arrives: there is no top-level
           // text_delta message in the SDK union and the 'assistant' message
           // carries no deltas either. Turn includePartialMessages off and
-          // JARVIS goes completely mute.
+          // A.P.O.L.O. goes completely mute.
           case 'stream_event': {
             const ev = msg.event
             if (
@@ -1581,6 +1603,9 @@ const atender = (socket, { celular = false } = {}) => {
           }
 
           case 'assistant': {
+            // Sem login, o SDK marca a resposta e o resultado chega como um
+            // "sucesso" com o texto cru do erro. Guardado para o 'result' abaixo.
+            if (falhaDeLogin(msg)) semLogin = true
             // Fallback for builds that emit whole assistant messages rather
             // than partial events. Deduped against the stream_event path.
             for (const block of msg.content ?? msg.message?.content ?? []) {
@@ -1609,9 +1634,15 @@ const atender = (socket, { celular = false } = {}) => {
             // A result is not automatically a success. The error subtypes
             // carry no `result` field at all, so reporting them as 'done' with
             // empty text is indistinguishable from a turn that simply had
-            // nothing to say — the HUD stops spinning and JARVIS stands there
+            // nothing to say — the HUD stops spinning and A.P.O.L.O. stands there
             // silent. Say what happened instead.
-            if (msg.subtype === 'success') {
+            if (semLogin || falhaDeLogin(msg)) {
+              // Onde ele tentou entrar e como refazer, sem depender do agente
+              // que está justamente fora (docs/adr/0042).
+              console.error('[apolo] o agente não entrou na conta do Claude:', msg.result ?? msg.errors ?? '')
+              sendTurn({ type: 'error', message: TEXTO_DO_LOGIN })
+              semLogin = false
+            } else if (msg.subtype === 'success') {
               sendTurn({
                 type: 'done',
                 text: msg.result ?? '',
@@ -1653,7 +1684,7 @@ const atender = (socket, { celular = false } = {}) => {
       }
     } catch (err) {
       console.error('[apolo] erro na sessão:', err)
-      send({ type: 'error', message: String(err?.message ?? err) })
+      send({ type: 'error', message: falhaDeLogin(err) ? TEXTO_DO_LOGIN : String(err?.message ?? err) })
       // The stream is finished either way — nothing will ever be read from it
       // again. Leaving the socket open would leave the client believing it has
       // a working bridge, and every later question would hang for ever waiting

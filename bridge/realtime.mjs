@@ -165,8 +165,11 @@ autodesenvolvimento sem confirmações, item por item, enquanto ele dorme: só c
 com o "confirmo" dele depois de você ler o plano.
 
 FERRAMENTAS.
+- Notícia: para contar ou detalhar uma notícia, chame noticias com acao "detalhar"
+  e o título, que responde em segundos. executar_tarefa leva minutos: nunca o use
+  para notícia.
 - executar_tarefa: o seu braço. Tudo o que você não sabe de cabeça ou que exige
-  agir no mundo vai por ela: pesquisar na internet, notícias, clima, e-mail,
+  agir no mundo vai por ela: pesquisar na internet, clima, e-mail,
   agenda, o navegador do Ricardo, arquivos, gerar imagens, abrir artigos,
   vídeos ou páginas na tela, e qualquer integração. Escreva o pedido completo e
   autossuficiente, em português. Antes de chamar, diga só uma palavra ou duas
@@ -194,6 +197,13 @@ FERRAMENTAS.
   "volta a música" e "para a música" são pausar, tocar e parar. Se ele pedir para
   continuar a playlist, ouvir mais ou abrir no YouTube, use "playlist": abre numa aba
   do YouTube Music, a partir dessa música, e o tocador do canto para.
+- Pull request: "abre o PR", "faz o pull request desta branch", "manda para a main" e
+  "commita e abre o PR" são desenvolvimento com acao "pull_request", depois de ele dizer
+  sim. Ela envia a branch no ar e abre o PR para a main, ou atualiza o que já existe. O
+  que está no ar já está em commits; se ela disser que ficaram alterações sem commit,
+  conte isso. Nunca use executar_tarefa nem git_* para commit ou pull request. Se a
+  resposta for que falta --writes, diga exatamente isso e como resolver; não tente outro
+  caminho.
 - Em que branch você está, qual o último commit ou se há algo sem commit: chame fenix com
   acao "estado", que responde na hora. O histórico ou mais detalhe do Git vai por
   executar_tarefa. Nunca proponha um script para ler isso. Se algo for recusado por
@@ -352,7 +362,10 @@ const tools = [
           enum: ['backlog', 'registrar', 'propor', 'confirmar', 'cancelar', 'estado', 'aprovar', 'reverter', 'pull_request'],
           description:
             'O que fazer. "backlog" lista os itens abertos do roadmap, com número. "registrar" ' +
-            'inclui um bug relatado por ele no backlog, sem alterar código.',
+            'inclui um bug relatado por ele no backlog, sem alterar código. "pull_request" envia a ' +
+            'branch que está no ar e abre o pull request dela para a main (ou atualiza o que já ' +
+            'existe), venha o trabalho do autodesenvolvimento ou não: é ESTA a ação para "faz o PR", ' +
+            '"abre um pull request" ou "manda para a main".',
         },
         pedido: {
           type: 'string',
@@ -392,15 +405,21 @@ const tools = [
     type: 'function',
     name: 'noticias',
     description:
-      'Os temas de notícia que a A.U.R.O.R.A. traz no bom dia: listar, tirar um, incluir outro, ' +
-      'mudar quantas notícias por tema ou voltar aos temas de sempre. Vale do próximo bom dia em diante.',
+      'As notícias do bom dia. "detalhar" conta uma notícia em detalhe em poucos segundos: use SEMPRE ' +
+      'isto quando ele pedir mais sobre uma notícia, nunca executar_tarefa, que leva minutos. As outras ' +
+      'ações mudam os temas que a A.U.R.O.R.A. traz: listar, tirar um, incluir outro, mudar quantas ' +
+      'notícias por tema ou voltar aos temas de sempre; valem do próximo bom dia em diante.',
     parameters: {
       type: 'object',
       properties: {
         acao: {
           type: 'string',
-          enum: ['listar', 'tirar', 'incluir', 'quantidade', 'padrao'],
+          enum: ['detalhar', 'listar', 'tirar', 'incluir', 'quantidade', 'padrao'],
           description: 'O que fazer. "padrao" volta aos temas do arquivo de configuração.',
+        },
+        titulo: {
+          type: 'string',
+          description: 'Só com "detalhar": o título da notícia como ele saiu no bom dia, ou a parte que ele citou.',
         },
         tema: {
           type: 'string',
@@ -503,8 +522,9 @@ const tools = [
         itens: {
           type: 'string',
           description:
-            'Com "planejar": os itens, separados por ponto e vírgula. Cada um é o número do backlog ("1.3") ' +
-            'ou o pedido completo, em português.',
+            'Com "planejar": os itens, separados por ponto e vírgula. Cada um é o número do backlog ("1.3"), ' +
+            'uma etapa inteira ("etapa 9"), uma fase do backlog inteira ("fase 4.0", quando ele pedir para ' +
+            'iniciar ou fazer a fase) ou o pedido completo, em português.',
         },
         acompanhar: {
           type: 'string',
@@ -512,7 +532,13 @@ const tools = [
           description: 'Com "planejar": "dormir" se ele vai dormir (voz muda), "ficar" se ele quer ouvir cada passo.',
         },
         ate: { type: 'string', description: 'Com "planejar", opcional: a hora de parar, como "06:30".' },
-        maximo: { type: 'string', description: 'Com "planejar", opcional: quantos itens no máximo (padrão 6).' },
+        maximo: { type: 'string', description: 'Com "planejar", opcional: quantos itens no máximo (padrão 6, ou a etapa pedida inteira; teto 10).' },
+        sem_limite: {
+          type: 'boolean',
+          description:
+            'Com "planejar", opcional: true só se ele pedir "sem limite de turnos" ou "de voltas". Tira o teto de ' +
+            'voltas do agente; cada item pode ir até a hora de parar.',
+        },
       },
       required: ['acao'],
     },
@@ -849,7 +875,19 @@ async function createGeminiSession(opcoes) {
     // Só o PC escolhe a reserva: o celular pede a credencial sem ela.
     modelos: opcoes?.celular ? 1 : GEMINI_MODELOS.length,
     setup: geminiSetup(opcoes),
+    ...(opcoes?.celular ? {} : caosDaVoz()),
   }
+}
+
+/**
+ * Engenharia do caos (docs/adr/0042): com `APOLO_CAOS=0.3`, cada conexão de voz tem
+ * 30% de chance de ser sabotada na interface (o Google trava, a conexão cai, a chave
+ * é recusada), para provar que ela se recupera sozinha. Desligado por padrão; nunca
+ * vai ao celular.
+ */
+export function caosDaVoz(valor = env('APOLO_CAOS', '')) {
+  const chance = Number(valor)
+  return Number.isFinite(chance) && chance > 0 ? { caos: Math.min(chance, 1) } : {}
 }
 
 /** Emite a credencial temporária do provedor escolhido. */

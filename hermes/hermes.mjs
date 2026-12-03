@@ -13,7 +13,7 @@
  *   HERMES_HOST         onde ouvir, 127.0.0.1 (ou APOLO_GATEWAY_HOST); o Tailscale entrega aqui
  *   HERMES_TLS_CERT     certificado e chave: com eles, só HTTPS (ou APOLO_TLS_CERT e
  *   HERMES_TLS_KEY      APOLO_TLS_KEY; sem nenhum, ~/.apolo/tls, se existir)
- *   HERMES_APOLO_URL    o assistente, wss://localhost:8787 (a porta de JARVIS_BRIDGE_PORT)
+ *   HERMES_APOLO_URL    o assistente, wss://localhost:8787 (a porta de APOLO_BRIDGE_PORT)
  *   HERMES_APOLO_TOKEN  o token que o assistente espera; sem ele, derivado do token do celular
  *   HERMES_APOLO_CA     a autoridade do certificado do assistente (padrão: o próprio certificado)
  *   HERMES_PASTA        onde fica o registro quando ninguém lê a saída (~/.apolo/hermes)
@@ -102,7 +102,7 @@ if (!token) {
   console.log('[hermes] sem celular pareado: só as notificações')
 } else {
   const rele = criarRele({
-    apolo: valor('HERMES_APOLO_URL') ?? `wss://localhost:${valor('JARVIS_BRIDGE_PORT') ?? 8787}`,
+    apolo: valor('HERMES_APOLO_URL') ?? `wss://localhost:${valor('APOLO_BRIDGE_PORT') ?? 8787}`,
     token: valor('HERMES_APOLO_TOKEN') ?? tokenDerivado(token),
     ca: ler(valor('HERMES_APOLO_CA') ?? certificado),
   })

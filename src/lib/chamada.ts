@@ -14,6 +14,8 @@ type Reconhecedor = {
   interimResults: boolean
   onstart: (() => void) | null
   onaudiostart: (() => void) | null
+  onsoundstart?: (() => void) | null
+  onspeechstart?: (() => void) | null
   onresult: ((e: { resultIndex: number; results: ArrayLike<Resultado> }) => void) | null
   onerror: ((e: { error: string }) => void) | null
   onend: (() => void) | null
@@ -143,6 +145,10 @@ function criarReconhecedor(C: Construtor) {
     if (dono) dono.esperaMs = ESPERA_MIN_MS
   }
   r.onaudiostart = sinal
+  // Som e fala também provam que ele está vivo: sem isto, uma sala com barulho ainda
+  // contava como silêncio, e o vigia recriava a escuta à toa, perdendo chamados.
+  r.onsoundstart = sinal
+  r.onspeechstart = sinal
   r.onresult = (e) => {
     if (rec !== r) return
     sinal()

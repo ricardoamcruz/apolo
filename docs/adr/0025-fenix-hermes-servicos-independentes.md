@@ -28,7 +28,7 @@ diagnósticos mais complexos também."
 
 **Três pastas, nenhum import entre elas.** `fenix/` e `hermes/` têm `package.json`
 próprio e dependem só do Node e do `ws`. Testes nas três cobram que ninguém
-importa código do outro (`fenix/test`, `hermes/test`, `scripts/fenix.test.mjs`).
+importa código do outro (`fenix/test`, `hermes/test`, `test/fenix.test.mjs`).
 Separar em repositórios é mover a pasta.
 
 **Eles conversam só pela rede**, por WebSocket com TLS e token `Bearer`, com o
@@ -54,7 +54,7 @@ e as opções de linha de comando (`--writes`, `--autodev`).
    regras das ADRs 0011 e 0015: a ponte pede `versao:aplicar`, a Fênix confere de
    novo o que exige revisão, troca, observa e deixa em teste; uma queda, a saúde
    falhando ou um `npm start` sem aprovação voltam à `main`. As regras vêm do
-   config, lido na partida; `scripts/fenix.test.mjs` cobra que batam com
+   config, lido na partida; `test/fenix.test.mjs` cobra que batam com
    `bridge/autodev/politica.mjs`.
 3. **Atualizar.** A rotina `atualizar` faz `git pull --ff-only` na `main`,
    reinstala as dependências se `package.json` mudou, sobe e observa; se a versão

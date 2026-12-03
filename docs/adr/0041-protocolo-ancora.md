@@ -195,8 +195,8 @@ inclusive de madrugada.
   do projeto com `node_modules`.
 - Sem reserva: uma âncora adulterada não sobe, e o pânico para sem desligar nada.
   O conserto é congelar de novo.
-- Testes: `scripts/ancora.test.mjs` cobre o manifesto, a escolha do que matar, o
+- Testes: `test/ancora.test.mjs` cobre o manifesto, a escolha do que matar, o
   guardar, os códigos do vigia e um pânico inteiro numa pasta temporária, sem
   `root`. `fenix/test/renovar.test.mjs` cobre a Fênix que renasce e a que não
-  sobe, e `scripts/renascer.test.mjs`, a ponte que chama a âncora.
+  sobe, e `test/renascer.test.mjs`, a ponte que chama a âncora.
 - Fica para depois: a âncora em outra máquina, ou como servidor.

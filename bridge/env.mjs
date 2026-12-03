@@ -6,7 +6,7 @@
  * módulos importados por ele — `autodev/politica.mjs`, `autodev/index.mjs`,
  * `autodev/agente.mjs` — já tinham lido `process.env` quando a leitura
  * acontecia. Variáveis como `APOLO_AUTODEV_MODELO`, `APOLO_AUTODEV_PASTA` ou
- * `JARVIS_MODEL` definidas no `.env.local` simplesmente não tinham efeito: só
+ * `APOLO_MODEL` definidas no `.env.local` simplesmente não tinham efeito: só
  * valiam se vindas do terminal.
  *
  * Por isso isto é um módulo à parte, e tem de ser o **primeiro import** de todo

@@ -4,7 +4,7 @@
 - **Data:** 2026-11-01
 
 ## Contexto
-A base do JARVIS é Node/TypeScript; o app nativo será React Native.
+A base herdada é Node/TypeScript; o app nativo será React Native.
 
 ## Decisão
 Core, interface web e app em **TypeScript**. Módulos podem usar outras

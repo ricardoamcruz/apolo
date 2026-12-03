@@ -60,7 +60,7 @@ async function ponteSobe(pasta) {
   const { PATH, HOME } = process.env
   const filho = spawn(process.execPath, ['bridge/server.mjs'], {
     cwd: pasta,
-    env: { PATH, HOME, JARVIS_BRIDGE_PORT: String(porta) },
+    env: { PATH, HOME, APOLO_BRIDGE_PORT: String(porta) },
     stdio: ['ignore', 'ignore', 'pipe'],
   })
   let erros = ''
@@ -250,6 +250,7 @@ export function criarAutodev({
       fase: 'ocioso',
       id: undefined,
       pedido: undefined,
+      limites: undefined,
       ultimoPedido: estado.pedido ?? estado.ultimoPedido,
       criadoEm: undefined,
       inicio: undefined,
@@ -330,17 +331,21 @@ export function criarAutodev({
     abrirEditor(copia)
 
     // O prazo é uma parada, não um cancelamento: o que ficou na cópia é guardado.
+    // Uma noite sem limite de voltas (ADR 0040) troca o prazo pela hora de parar dela.
+    const semLimite = estado.limites?.semLimite === true
+    const prazoMs = semLimite && estado.limites.prazoMs > 0 ? estado.limites.prazoMs : LIMITE_MS
     let passouDoPrazo = false
     const limite = setTimeout(() => {
       passouDoPrazo = true
       controle?.abort()
-    }, LIMITE_MS)
+    }, prazoMs)
     const rodar = (extra = {}) =>
       agente({
         pedido,
         pasta: copia,
         repo,
         abortController: controle,
+        ...(semLimite && { voltas: 0 }),
         aoProgresso: (etapa, info) =>
           mudar({ etapa, ...(info && { voltas: info.voltas, limiteDeVoltas: info.limite }) }),
         ...extra,
@@ -370,7 +375,7 @@ export function criarAutodev({
     const parada = r.ok
       ? ''
       : r.parada === 'prazo'
-        ? `passou do prazo de ${minutos(LIMITE_MS)} minutos`
+        ? `passou do prazo de ${minutos(prazoMs)} minutos`
         : (PARADAS[r.parada] ?? '')
     if (!r.ok && !parada) return ['falhou', entrega.resumo || 'O agente terminou com erro, sem dizer qual.']
 
@@ -540,7 +545,7 @@ export function criarAutodev({
     pronto,
 
     /** Uma ação vinda da interface. */
-    async acao(acao, { pedido } = {}) {
+    async acao(acao, { pedido, limites } = {}) {
       if (!ligado) {
         return { ok: false, mensagem: 'O autodesenvolvimento está desligado. Inicie com npm start -- --autodev.' }
       }
@@ -560,7 +565,16 @@ export function criarAutodev({
         const motivo = await impedimento()
         if (motivo) return { ok: false, mensagem: motivo }
         const id = new Date().toISOString().replace(/\D/g, '').slice(0, 14)
-        mudar({ fase: 'proposto', id, pedido: texto, criadoEm: Date.now(), etapa: undefined })
+        // Só a noite manda limites (sem teto de voltas); a voz do dia nunca.
+        const semLimite = limites?.semLimite === true
+        mudar({
+          fase: 'proposto',
+          id,
+          pedido: texto,
+          criadoEm: Date.now(),
+          etapa: undefined,
+          limites: semLimite ? { semLimite, prazoMs: Number(limites.prazoMs) || 0 } : undefined,
+        })
         return { ok: true, mensagem: 'Proposta registrada. Falta a confirmação do Ricardo.' }
       }
       if (acao === 'confirmar') return confirmar()
@@ -577,15 +591,34 @@ export function criarAutodev({
       }
       if (acao === 'pull_request') {
         if (!abrirPr) {
-          return { ok: false, mensagem: 'Abrir pull request exige o Apolo iniciado com npm start -- --writes.' }
+          return {
+            ok: false,
+            mensagem:
+              'Não abri o pull request, e nada foi enviado: o Apolo está rodando sem permissão de escrita. ' +
+              'Para eu abrir, ele precisa reiniciar com "npm start -- --writes". Não há outro caminho, de propósito.',
+          }
         }
         const r = estado.resultado
-        if (estado.fase !== 'ocioso' || r?.tipo !== 'aprovado' || !r.branch) {
-          return { ok: false, mensagem: 'Não há alteração aprovada esperando pull request.' }
+        if (estado.fase === 'testando') {
+          return {
+            ok: false,
+            mensagem:
+              'Há uma alteração em teste no ar, ainda sem commit. Aprove ("aprovar") para ela entrar na ' +
+              'branch, ou descarte ("reverter"); depois o pull request leva tudo.',
+          }
         }
-        if (r.pr) return { ok: false, mensagem: `O pull request desta alteração já foi aberto: ${r.pr}` }
-        const pr = await abrirPr({ title: r.titulo || r.branch, branch: r.branch })
-        if (pr.ok) mudar({ resultado: { ...r, pr: pr.texto.match(/https:\/\/\S+/)?.[0]?.replace(/\.$/, '') ?? 'aberto' } })
+        if (estado.fase !== 'ocioso') {
+          return { ok: false, mensagem: 'O autodesenvolvimento está trabalhando agora; abro o pull request quando ele terminar.' }
+        }
+        // Uma alteração do autodev aprovada e ainda sem PR: vai a branch dela.
+        if (r?.tipo === 'aprovado' && r.branch && !r.pr) {
+          const pr = await abrirPr({ title: r.titulo || r.branch, branch: r.branch })
+          if (pr.ok) mudar({ resultado: { ...r, pr: pr.texto.match(/https:\/\/\S+/)?.[0]?.replace(/\.$/, '') ?? 'aberto' } })
+          return { ok: pr.ok, mensagem: pr.texto }
+        }
+        // O caso comum (03/12/2026): "abre o PR desta branch". Vale para a branch que está
+        // no ar, venha de onde vier o trabalho; se o PR já existir, ele recebe os commits novos.
+        const pr = await abrirPr({})
         return { ok: pr.ok, mensagem: pr.texto }
       }
       if (acao === 'aprovar') {

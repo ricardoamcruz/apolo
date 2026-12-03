@@ -1,7 +1,7 @@
 /**
  * O pacto entre A.P.O.L.O. e F.Ê.N.I.X. (docs/adr/0028), com processos de verdade:
  * a Fênix de fenix/fenix.mjs, um repositório Git e uma ponte mínima que usa o
- * mesmo cliente e o mesmo renascimento da ponte real (scripts/resiliencia/ponte.mjs).
+ * mesmo cliente e o mesmo renascimento da ponte real (test/resiliencia/ponte.mjs).
  *
  *   1. O A.P.O.L.O. gera uma branch que o mata; a Fênix sobe, percebe e volta à main.
  *   2. A Fênix morre; o A.P.O.L.O. a traz de volta das cinzas.
@@ -115,7 +115,7 @@ async function branchProblematicaVoltaAMain(modo) {
 
 /** O ambiente do teste, sem nada da Fênix ou do A.P.O.L.O. que esteja rodando este teste. */
 function ambiente(extra) {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(FENIX_|JARVIS_|APOLO_|HERMES_)/.test(k)))
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(FENIX_|APOLO_|HERMES_)/.test(k)))
   return { ...env, ...extra }
 }
 
@@ -128,7 +128,7 @@ before(async () => {
   git('init', '-q', '-b', 'main')
   git('config', 'user.email', 'resiliencia@apolo.local')
   git('config', 'user.name', 'Teste de resiliência')
-  const ponte = readFileSync(join(PROJETO, 'scripts/resiliencia/ponte.mjs'), 'utf8').replace(
+  const ponte = readFileSync(join(PROJETO, 'test/resiliencia/ponte.mjs'), 'utf8').replace(
     /'\.\.\/\.\.\/(bridge\/[a-z]+\.mjs)'/g,
     (_, arquivo) => `'${pathToFileURL(join(PROJETO, arquivo)).href}'`,
   )

@@ -83,5 +83,7 @@ export function criarClienteAurora({ url = 'https://localhost:8791', token, ca }
     temas: () => pedir('/noticias', { prazoMs: 10_000 }),
     /** Tirar, incluir, mudar quantas por tema ou voltar ao padrão: { ok, mensagem, temas }. */
     editarTemas: (patch) => pedir('/noticias', { metodo: 'POST', corpo: patch, prazoMs: 10_000 }),
+    /** Uma notícia em detalhe, em segundos (docs/adr/0043): { ok, titulo, fonte, resumo, texto }. */
+    detalhar: (titulo) => pedir('/noticias/detalhe', { metodo: 'POST', corpo: { titulo }, prazoMs: 15_000 }),
   }
 }

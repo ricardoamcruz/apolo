@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { probeUrl } from './page.mjs'
 
 /**
- * The `display` tool — JARVIS's screen.
+ * The `display` tool — A.P.O.L.O.'s screen.
  *
  * Rather than filling in a fixed set of card templates, the model authors the
  * panel itself: markup, layout, emphasis, and which animation it arrives with.

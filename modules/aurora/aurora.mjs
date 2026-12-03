@@ -35,6 +35,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
 import { avisoDaMusica, criarAvisos } from './src/avisos.mjs'
+import { detalharNoticia } from './src/detalhe.mjs'
 import { bomDia, textoParaVoz } from './src/resumo.mjs'
 import { protegerSaidas } from './src/saidas.mjs'
 import { criarTemas } from './src/temas.mjs'
@@ -173,6 +174,12 @@ const responder = async (req, res) => {
     if (!pedido) return json(400, { ok: false, mensagem: 'não entendi o pedido' })
     const r = temas.editar(pedido)
     return json(r.ok ? 200 : 400, r)
+  }
+  // Detalhar uma notícia em segundos, sem o agente de tarefas (docs/adr/0043).
+  if (req.method === 'POST' && req.url === '/noticias/detalhe') {
+    const pedido = await corpoEmJson(req)
+    const r = await detalharNoticia(pedido?.titulo)
+    return json(r.ok ? 200 : 404, r)
   }
   if (req.method !== 'GET' || req.url !== '/bom-dia') return json(404, {})
   try {

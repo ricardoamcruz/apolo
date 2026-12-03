@@ -5,7 +5,7 @@ Ambiente do Ricardo: macOS 26.5.2 (Intel), Xcode instalado, iPhone e celular And
 
 ## 1. Base (uma vez)
 
-Caminho recomendado: dar dois cliques em `scripts/setup-mobile.command`
+Caminho recomendado: dar dois cliques em `manual/setup-mobile.command`
 (Node, CocoaPods, Xcode e o projeto `apps/mobile`; pode rodar de novo sem risco).
 
 > **Intel + macOS 26:** o Homebrew não tem mais binários prontos e `brew install

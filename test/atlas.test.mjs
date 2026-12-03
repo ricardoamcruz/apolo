@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { processarBloco } from '../extensoes/atlas/interface.js'
+import { aneisDoContorno, anelDoRaio, distanciaEmMetros, pontosDaLinha, processarBloco } from '../extensoes/atlas/interface.js'
 import { contrastante, terceira } from '../src/lib/cor.ts'
 import { pedeLocalizacao } from '../src/lib/comandos.ts'
 
@@ -93,4 +93,70 @@ test('a localização só é liberada quando ele pede a dele', () => {
   for (const fala of ['marque São Paulo', 'onde fica Tóquio?', 'mostre as cafeterias de Pinheiros', 'feche o mapa']) {
     assert.ok(!pedeLocalizacao(fala), fala)
   }
+})
+
+/* Os contornos do "destacar" (03/12/2026), trazidos da fase-3.7 com o código. */
+
+test('uma linha vira pontos equidistantes, com o quanto já se andou em cada um', () => {
+  // Uns 111 km em linha reta pelo meridiano, do equador ao norte.
+  const { pos, t, metros } = pontosDaLinha([[0, 0], [0, 1]], { passoM: 1000, altura: 0 })
+  assert.ok(Math.abs(metros - 111_195) < 300, `${metros} m`)
+  assert.equal(pos.length, t.length * 3)
+  assert.ok(t.length > 110 && t.length < 115, `${t.length} pontos`)
+  assert.equal(t[0], 0)
+  assert.equal(t.at(-1), 1)
+  for (let i = 1; i < t.length; i++) assert.ok(t[i] > t[i - 1], 'o andado só cresce')
+  // Todo ponto fica na esfera de raio 1, e o último é o destino.
+  for (let k = 0; k < pos.length; k += 3) {
+    assert.ok(Math.abs(Math.hypot(pos[k], pos[k + 1], pos[k + 2]) - 1) < 1e-6, 'fora da esfera')
+  }
+  assert.ok(Math.abs(pos.at(-2) - Math.sin(Math.PI / 180)) < 1e-6, 'a última ponta é o destino')
+})
+
+test('o passo sai do tamanho da rota: 3 km e 3.000 km custam o mesmo na placa', () => {
+  const curta = pontosDaLinha([[-46.63, -23.55], [-46.6, -23.52]], { alvoDePontos: 500 })
+  const longa = pontosDaLinha([[-46.63, -23.55], [-38.5, -3.73]], { alvoDePontos: 500 })
+  // Na rota curta vale o passo mínimo (12 m), e é ele que decide; na longa, o alvo.
+  for (const r of [curta, longa]) assert.ok(r.t.length > 300 && r.t.length < 620, `${r.t.length} pontos`)
+  assert.ok(longa.metros > 2_000_000 && curta.metros < 10_000)
+  // Uma linha sem dois pontos válidos não desenha nada, e não quebra.
+  assert.deepEqual(pontosDaLinha([[0, 0]]).t, [])
+  assert.deepEqual(pontosDaLinha(null).t, [])
+  assert.deepEqual(pontosDaLinha([[0, 0], [0, 0]]).t, [])
+})
+
+test('a linha que cruza o antimeridiano vai pelo caminho curto', () => {
+  const { pos, metros } = pontosDaLinha([[179, 0], [-179, 0]], { passoM: 50_000, altura: 0 })
+  assert.ok(Math.abs(metros - 222_390) < 1000, `${metros} m`)
+  // Nenhum ponto cai do outro lado do mundo (x negativo é o meridiano de Greenwich).
+  for (let k = 0; k < pos.length; k += 3) assert.ok(pos[k + 2] < -0.99, 'deu a volta no globo')
+})
+
+test('o anel do raio fica à distância pedida do centro, e fecha', () => {
+  const anel = anelDoRaio(-23.55, -46.63, 5, 60)
+  assert.equal(anel.length, 61)
+  for (const [lon, lat] of anel) {
+    const d = distanciaEmMetros(-23.55, -46.63, lat, lon)
+    assert.ok(Math.abs(d - 5000) < 20, `${Math.round(d)} m do centro`)
+  }
+  assert.ok(Math.abs(anel[0][0] - anel.at(-1)[0]) < 1e-6, 'o anel fecha')
+})
+
+test('o contorno do Nominatim vira anéis, do maior ao menor, sem as ilhas minúsculas', () => {
+  const quadrado = (cx, cy, r) => [
+    [cx - r, cy - r],
+    [cx + r, cy - r],
+    [cx + r, cy + r],
+    [cx - r, cy + r],
+    [cx - r, cy - r],
+  ]
+  const aneis = aneisDoContorno({
+    type: 'MultiPolygon',
+    coordinates: [[quadrado(0, 0, 0.001)], [quadrado(10, 10, 2)], [quadrado(20, 20, 0.5)]],
+  })
+  assert.equal(aneis.length, 2, 'a ilha mil vezes menor fica de fora')
+  assert.ok(Math.abs(aneis[0][0][0] - 8) < 1e-9, 'o maior vem primeiro')
+  assert.deepEqual(aneisDoContorno(null), [])
+  assert.deepEqual(aneisDoContorno({ type: 'Point', coordinates: [1, 2] }), [])
+  assert.equal(aneisDoContorno({ type: 'Polygon', coordinates: [quadrado(0, 0, 1)] }).length, 1)
 })

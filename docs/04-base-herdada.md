@@ -1,13 +1,13 @@
-# 04 — Código-base herdado (fork do JARVIS)
+# 04 — Código-base herdado
 
-Origem: projeto JARVIS open source (MIT) divulgado por @maxcarrau.ia.
+Origem: projeto open source (MIT) de Aditya Dewaskar (ver `LICENSE`).
 Fork em `github.com/ricardoamcruz/apolo`. Analisado em 01/11/2026.
 
 ## Como funciona hoje
 
 Dois processos:
 - **Rosto** (`src/`, React + Vite + Three.js): HUD holográfico, câmera e
-  gestos. No JARVIS original também fazia ativação, VAD, STT e TTS; no
+  gestos. No projeto original também fazia ativação, VAD, STT e TTS; no
   A.P.O.L.O isso foi substituído pela voz speech-to-speech (ADR 0009 e 0010).
 - **Cérebro** (`bridge/server.mjs`, Node): roda o **Claude Agent SDK** (Claude
   Code sem interface), autenticado pelo login do Claude Code. Conversa com o
@@ -40,7 +40,7 @@ Dois processos:
   Realtime; o Claude virou o agente de tarefas chamado pela voz. Sem palavra de
   ativação por enquanto. Interface, diagnóstico e mensagens 100% em pt-BR.
 - `npm start` encerra sozinho um A.P.O.L.O. antigo que esteja segurando as portas.
-- Pendente: variáveis de ambiente ainda se chamam `JARVIS_*`.
+- Feito (03/12/2026): as variáveis de ambiente se chamam `APOLO_*`.
 
 ## Pontos de atenção
 

@@ -38,7 +38,7 @@ import {
 } from './lib/bridge'
 import { connectRealtime, type RealtimeSession, type ToolResult } from './lib/realtime'
 import { registrarDestinoDaVoz } from './lib/voz/types'
-import { esperaDeReligar, reservaDaTentativa } from './lib/voz/surdez'
+import { avisoDoMotivo, esperaDeReligar } from './lib/voz/surdez'
 import { startAnalyser, micLevel, retomarAnalyser } from './lib/audio'
 import { criarModoNoturnoPelaVoz, foraDeHora, ouviuConfirmacao, ouviuFala, registrarFala } from './lib/autodev'
 import { criarAncoraPelaVoz, type RespostaDaAncora } from './lib/ancora'
@@ -586,16 +586,14 @@ export default function App() {
   const religarVoz = (tentativa: number, motivo = '') => {
     clearTimeout(religar.current)
     if (!minha.current) return
-    store.getState().setAvisoDeVoz(
-      /limite gratuito/i.test(motivo)
-        ? 'O limite gratuito do Gemini foi atingido. Tento de novo em alguns minutos.'
-        : 'A voz não conectou. Estou tentando de novo.',
-    )
+    // O motivo, dito para ele: de quem é o problema e que a recuperação já começou.
+    store.getState().setAvisoDeVoz(avisoDoMotivo(motivo))
     religar.current = setTimeout(async () => {
       const p = store.getState().phase
       if (session.current || !minha.current || p === 'offline' || p === 'boot') return
       try {
-        const rt = await openSession(reservaDaTentativa(tentativa))
+        // O modelo vem de quem lembra qual está respondendo (docs/adr/0042).
+        const rt = await openSession()
         if (store.getState().phase !== 'dormant') return
         const esperando = Date.now() - querOuvir.current < AINDA_ESPERANDO_MS
         rt.setMicOn(esperando)
@@ -635,7 +633,7 @@ export default function App() {
     religarVoz(0)
   }
 
-  const openSession = (reserva = 0): Promise<RealtimeSession> => {
+  const openSession = (reserva?: number): Promise<RealtimeSession> => {
     if (session.current) return Promise.resolve(session.current)
     if (connecting.current) return connecting.current
 

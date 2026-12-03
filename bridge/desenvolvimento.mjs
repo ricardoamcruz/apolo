@@ -86,6 +86,9 @@ export function backlogDoRoadmap(texto) {
     const [cabecalho, ...linhas] = bloco.split('\n')
     const numero = /^Etapa (\d+)/.exec(cabecalho)?.[1] ?? String(i + 1)
     const etapa = cabecalho.replace(/\s*\(.*\)\s*$/, '').trim()
+    // O texto antes do primeiro item é o contexto da etapa: o agente precisa dele.
+    const inicio = linhas.findIndex((l) => /^- \[( |x)\] /.test(l))
+    const contexto = linhas.slice(0, inicio < 0 ? 0 : inicio).join('\n').trim().slice(0, 3000)
     let posicao = 0
     for (const linha of linhas) {
       const m = /^- \[( |x)\] (.+)$/.exec(linha)
@@ -93,7 +96,7 @@ export function backlogDoRoadmap(texto) {
       posicao++
       if (m[1] === 'x') continue
       const titulo = (/^\*\*(.+?)\*\*/.exec(m[2])?.[1] ?? m[2].split(/[:;(]/)[0]).replace(/[`*]/g, '').replace(/:$/, '').trim()
-      itens.push({ id: `${numero}.${posicao}`, etapa, titulo, texto: m[2].replace(/\*\*/g, '').trim() })
+      itens.push({ id: `${numero}.${posicao}`, etapa, titulo, texto: m[2].replace(/\*\*/g, '').trim(), ...(contexto && { contexto }) })
     }
   })
   return itens
@@ -114,6 +117,7 @@ export function textoDoBacklog(itens, max = 12) {
 export function pedidoDaTarefa(item) {
   return (
     `Faça o item ${item.id} do backlog, em docs/05-roadmap.md ("${item.etapa}"): ${item.texto}\n\n` +
+    (item.contexto ? `Contexto da etapa, escrito para quem faz os itens dela:\n${item.contexto}\n\n` : '') +
     'Trabalhe só nesse item, como numa tarefa pedida pelo chat: leia AGENTS.md e os documentos ' +
     'que ele indica para o assunto, implemente com testes, rode lint e build, e no mesmo commit ' +
     'atualize docs/05-roadmap.md (marque o item ou escreva o que ficou faltando), docs/01-requisitos.md ' +

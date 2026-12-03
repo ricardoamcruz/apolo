@@ -80,5 +80,5 @@ casar a resposta com a pergunta.
   sensível para o autodesenvolvimento: esta alteração não entra no ar sozinha,
   fica para revisão do Ricardo (ADR 0011, item 4).
 - Quando o core existir, isto vira o módulo `navegador` junto com
-  `chrome.mjs`/`page.mjs` (ver `docs/04-base-jarvis.md`), e a detecção de
+  `chrome.mjs`/`page.mjs` (ver `docs/04-base-herdada.md`), e a detecção de
   ambiente é o que o app do celular vai precisar responder também.

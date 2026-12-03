@@ -62,7 +62,7 @@ npm test   # dentro desta pasta: node --test test/
 | `HERMES_TOKEN` | `APOLO_GATEWAY_TOKEN` | token do celular; sem ele, sai com código 0 |
 | `HERMES_PORTA`, `HERMES_HOST` | 8788, 127.0.0.1 | onde ouvir (o Tailscale entrega aqui) |
 | `HERMES_TLS_CERT`, `HERMES_TLS_KEY` | `APOLO_TLS_*`, ou `~/.apolo/tls` se existir | com eles, só HTTPS |
-| `HERMES_APOLO_URL` | `wss://localhost:<JARVIS_BRIDGE_PORT ou 8787>` | o assistente |
+| `HERMES_APOLO_URL` | `wss://localhost:<APOLO_BRIDGE_PORT ou 8787>` | o assistente |
 | `HERMES_APOLO_TOKEN` | derivado | o token que o assistente espera |
 | `HERMES_APOLO_CA` | o próprio certificado | a autoridade do certificado do assistente |
 | `HERMES_NOTIFICAR_TOKEN` | `APOLO_NOTIFICAR_TOKEN` | quem pode pedir notificações |

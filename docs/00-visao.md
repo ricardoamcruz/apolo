@@ -9,8 +9,8 @@ necessidades em vez de só responder.
 
 ## Inspirações
 
-- **JARVIS (Homem de Ferro):** interface holográfica, voz, briefing proativo.
-  O código-base deste repositório é um fork do projeto JARVIS open source.
+- **Ponto de partida:** o código-base deste repositório nasceu de um projeto open
+  source (MIT) de interface holográfica com voz; o A.P.O.L.O. é outro assistente.
 - **A I.A. de *Horizon Zero Dawn*:** uma inteligência central com
   **subfunções especializadas** (no jogo, GAIA e suas subfunções). Aqui, isso
   vira um **core** que coordena **módulos plugáveis**, cada um dono de um domínio.
@@ -34,7 +34,7 @@ necessidades em vez de só responder.
 4. **Gratuito e local quando possível**, especialmente voz.
 5. **Portável.** Roda neste PC hoje; em servidor, nuvem ou modelo híbrido amanhã.
 6. **Seu de verdade.** Código aberto, dados sob controle do dono.
-7. **Fala português do Brasil**, com personalidade própria (não uma imitação do JARVIS).
+7. **Fala português do Brasil**, com personalidade própria (não uma imitação de outro assistente).
 
 ## Fora de escopo agora
 

@@ -180,7 +180,8 @@ export function instrucaoDoBomDia(r: ResumoDoBomDia, popups: Blade[], onde: Onde
     'sozinha. Se ele mudar de assunto, chame ajustar_interface com popups "minimizar" antes ' +
     'de responder; se ele perguntar de uma notícia ou de um compromisso, os popups ficam. ' +
     'Termine o resumo com uma pergunta curta, como se quer detalhar alguma notícia, e ' +
-    'espere: a conversa continua.' +
+    'espere: a conversa continua. Para detalhar uma notícia, chame noticias com acao "detalhar" ' +
+    'e o título: leva segundos. Nunca use executar_tarefa para isso, que leva minutos.' +
     (onde === 'pc'
       ? ' A voz dele por cima da música é para você: não use ignorar_fala por causa da música.'
       : '')

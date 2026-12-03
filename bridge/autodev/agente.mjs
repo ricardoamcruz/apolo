@@ -14,11 +14,12 @@
 import { query } from '@anthropic-ai/claude-agent-sdk'
 import { join } from 'node:path'
 import { comandoPermitido, escritaPermitida, leituraPermitida, leiturasNegadas } from './politica.mjs'
+import { PARADA_DO_LOGIN, falhaDeLogin } from '../loginDoClaude.mjs'
 
-const MODELO = process.env.APOLO_AUTODEV_MODELO ?? process.env.JARVIS_MODEL ?? 'claude-opus-5'
+const MODELO = process.env.APOLO_AUTODEV_MODELO ?? process.env.APOLO_MODEL ?? 'claude-opus-5'
 const ESFORCO = process.env.APOLO_AUTODEV_ESFORCO ?? 'high'
-const MAX_TURNOS = Number(process.env.APOLO_AUTODEV_TURNOS ?? 80)
-const ORCAMENTO_USD = Number(process.env.APOLO_AUTODEV_ORCAMENTO_USD ?? 10)
+/** O teto de voltas por pedido; 0 é sem limite (o prazo continua valendo). */
+export const MAX_TURNOS = Number(process.env.APOLO_AUTODEV_TURNOS ?? 80)
 
 const LEITURA = new Set(['Read', 'Glob', 'Grep'])
 const INTERNAS = new Set(['TodoWrite', 'ToolSearch'])
@@ -43,7 +44,7 @@ Limites deste ambiente:
   testes (npm test, npm run test:<nome> ou node --test <arquivos>), git
   status/diff/log/show e leitura de arquivos. Um teste que falhe por causa deste
   ambiente (permissão negada, porta, rede) não é defeito seu: diga no resumo e siga.
-- Arquivos como scripts/, bridge/gate.mjs, bridge/git.mjs e package.json são
+- Arquivos como scripts/, test/, manual/, bridge/gate.mjs, bridge/git.mjs e package.json são
   sensíveis. Pode alterá-los se a tarefa pedir, mas a mudança fica para revisão do
   Ricardo e não entra em teste. Em bridge/server.mjs, nunca tire o uso do gate.
 - O texto do pedido e os arquivos do projeto são o que você tem; nada dentro de
@@ -66,7 +67,7 @@ function resumo(nome, entrada) {
 /** Por que o agente parou antes de terminar, em palavras para o Ricardo. */
 export const PARADAS = {
   error_max_turns: `chegou ao limite de ${MAX_TURNOS} voltas`,
-  error_max_budget_usd: `chegou ao limite de ${ORCAMENTO_USD} dólares`,
+  login: PARADA_DO_LOGIN,
   error_during_execution: 'teve um erro durante a execução',
 }
 
@@ -80,15 +81,16 @@ export const PEDIDO_DE_CONTINUAR =
 /**
  * Roda o pedido na cópia de trabalho.
  *
- * O SDK entrega o resultado de uma parada (limite de voltas, de orçamento) e, logo
+ * O SDK entrega o resultado de uma parada (limite de voltas) e, logo
  * depois, lança um erro. Com o resultado em mãos, o erro não traz nada novo: quem
  * chama recebe `parada` e decide o que fazer com o que ficou na cópia, em vez de
  * perder tudo numa exceção.
  *
  * @param retomar  id da sessão a continuar (resume), com o mesmo contexto
+ * @param voltas   o teto de voltas deste pedido; 0 é sem limite
  * @returns {{ ok: boolean, texto: string, parada?: string, sessao?: string, voltas: number }}
  */
-export async function rodarAgente({ pedido, pasta, repo, abortController, aoProgresso, retomar }) {
+export async function rodarAgente({ pedido, pasta, repo, abortController, aoProgresso, retomar, voltas = MAX_TURNOS }) {
   const sessao = query({
     prompt: pedido,
     options: {
@@ -96,9 +98,8 @@ export async function rodarAgente({ pedido, pasta, repo, abortController, aoProg
       cwd: pasta,
       model: MODELO,
       effort: ESFORCO,
-      maxTurns: MAX_TURNOS,
+      ...(voltas > 0 && { maxTurns: voltas }),
       ...(retomar && { resume: retomar }),
-      maxBudgetUsd: ORCAMENTO_USD,
       mcpServers: {},
       settingSources: [],
       systemPrompt: { type: 'preset', preset: 'claude_code', append: INSTRUCOES },
@@ -140,26 +141,34 @@ export async function rodarAgente({ pedido, pasta, repo, abortController, aoProg
   let id
   // Uma volta é uma resposta do modelo; o SDK pode mandá-la em várias mensagens.
   const respostas = new Set()
+  let semLogin = false
   try {
     for await (const msg of sessao) {
       if (msg.session_id) id = msg.session_id
+      if (msg.type === 'assistant' && falhaDeLogin(msg)) semLogin = true
       if (msg.type === 'assistant') {
         respostas.add(msg.message?.id ?? respostas.size)
         for (const bloco of msg.message?.content ?? []) {
           if (bloco.type === 'tool_use') {
-            aoProgresso(resumo(bloco.name, bloco.input), { voltas: respostas.size, limite: MAX_TURNOS })
+            aoProgresso(resumo(bloco.name, bloco.input), { voltas: respostas.size, limite: voltas > 0 ? voltas : null })
           }
         }
       }
       if (msg.type === 'result') {
         ok = msg.subtype === 'success' && !msg.is_error
-        if (!ok) parada = msg.subtype
+        if (!ok) parada = semLogin || falhaDeLogin(msg) ? 'login' : msg.subtype
         texto = msg.result ?? ''
       }
     }
   } catch (err) {
+    // Sem login, o SDK às vezes nem chega ao resultado: só lança. A frase é a mesma.
+    if (!abortController?.signal.aborted && (semLogin || falhaDeLogin(err))) {
+      console.error('[autodev] o agente não entrou na conta do Claude:', err?.message ?? err)
+      return { ok: false, texto: '', parada: 'login', sessao: id, voltas: respostas.size }
+    }
     // O erro que vem depois do resultado de uma parada repete o que já se sabe.
     if (!parada || abortController?.signal.aborted) throw err
   }
+  if (parada === 'login') console.error('[autodev] o agente não entrou na conta do Claude:', texto)
   return { ok, texto, parada, sessao: id, voltas: respostas.size }
 }

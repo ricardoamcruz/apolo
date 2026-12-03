@@ -1,5 +1,5 @@
 /**
- * Uma ponte mínima para scripts/resiliencia.test.mjs (docs/adr/0028).
+ * Uma ponte mínima para test/resiliencia.test.mjs (docs/adr/0028).
  *
  * Usa as mesmas peças da ponte de verdade para falar com a F.Ê.N.I.X. e para
  * revivê-la (bridge/fenix.mjs e bridge/renascer.mjs); o resto da ponte (voz,

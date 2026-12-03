@@ -14,7 +14,7 @@ import {
   leituraPermitida,
 } from '../bridge/autodev/politica.mjs'
 import { branchValida, lerEntrega, nomeLivre, pedidoVago } from '../bridge/autodev/entrega.mjs'
-import { criarAutodev, textoDaRevisao, textoDoEstado } from '../bridge/autodev/index.mjs'
+import { criarAutodev, resultadoVencido, textoDaRevisao, textoDoEstado } from '../bridge/autodev/index.mjs'
 import { historicoDeBranches, proximaFase } from '../bridge/branches.mjs'
 import { foraDeHora, ouviuConfirmacao, pareceConfirmacao, registrarFala } from '../src/lib/autodev.ts'
 
@@ -683,4 +683,24 @@ test('nem de noite: a alteração que toca uma trava da noite é descartada como
   assert.equal(e.resultado.tipo, 'falhou')
   assert.match(e.resultado.mensagem, /^Precisa de você: a alteração toca bridge\/gate\.mjs/)
   assert.equal(g.pedidos.length, 0)
+})
+
+test('o resultado de um trabalho de mais de um dia não volta quando a ponte sobe', async () => {
+  // 02/12/2026: a falha de autenticação de 30/11 seguia no painel a cada partida.
+  const agora = Date.UTC(2026, 11, 2, 23, 0, 0)
+  assert.equal(resultadoVencido({ id: '20261130234556' }, agora), true)
+  assert.equal(resultadoVencido({ id: '20261202100000' }, agora), false)
+  assert.equal(resultadoVencido({ id: '42' }, agora), false)
+  const r = repositorio()
+  const velho = temp()
+  writeFileSync(join(velho, 'estado.json'), JSON.stringify({ fase: 'ocioso', ultimoPedido: 'x', resultado: { id: '20261130234556', tipo: 'falhou', mensagem: 'Failed to authenticate' } }))
+  const a = criarAutodev({ repo: r.repo, ligado: true, pasta: velho, supervisor: null, avisar: () => {}, fecharEditor: () => {}, agora: () => agora })
+  await a.pronto
+  assert.equal(a.estado().resultado, undefined)
+  assert.equal(a.estado().ultimoPedido, 'x')
+  const novo = temp()
+  writeFileSync(join(novo, 'estado.json'), JSON.stringify({ fase: 'ocioso', resultado: { id: '20261202100000', tipo: 'falhou', mensagem: 'recente' } }))
+  const b = criarAutodev({ repo: r.repo, ligado: true, pasta: novo, supervisor: null, avisar: () => {}, fecharEditor: () => {}, agora: () => agora })
+  await b.pronto
+  assert.equal(b.estado().resultado.mensagem, 'recente')
 })

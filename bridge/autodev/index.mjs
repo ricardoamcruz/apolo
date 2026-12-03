@@ -92,6 +92,20 @@ export function textoDaRevisao(motivo, branch, resumo) {
   return resumo ? `${inicio}\n\nO que foi feito: ${resumo}` : inicio
 }
 
+/** Depois disso, o resultado de um trabalho antigo deixa de voltar quando a ponte sobe. */
+export const VALIDADE_DO_RESULTADO_MS = 24 * 60 * 60_000
+
+/**
+ * O resultado já passou da validade? A idade vem do id (AAAAMMDDHHMMSS, em UTC). Sem
+ * isso, uma falha de dias atrás seguia no painel a cada partida, como se fosse nova.
+ */
+export function resultadoVencido(resultado, agora = Date.now()) {
+  const m = String(resultado?.id ?? '').match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/)
+  if (!m) return false
+  const quando = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6])
+  return agora - quando >= VALIDADE_DO_RESULTADO_MS
+}
+
 const minutos = (ms) => Math.max(1, Math.round(ms / 60_000))
 
 /**
@@ -176,6 +190,7 @@ export function criarAutodev({
   fecharEditor = fecharEditorPadrao,
   // O modo noturno (docs/adr/0040): o item em curso é da noite? E a voz está muda?
   noite = { deNoite: () => false, silencio: () => false, observarMs: 3 * 60_000 },
+  agora = Date.now,
 }) {
   mkdirSync(pasta, { recursive: true })
   const arqEstado = join(pasta, 'estado.json')
@@ -214,6 +229,7 @@ export function criarAutodev({
     const emTroca = estado.fase === 'aplicando' || estado.fase === 'testando'
     if (emTroca && !supervisor) estado.fase = 'ocioso'
     if (estado.fase === 'proposto') estado.fase = 'ocioso'
+    if (estado.fase === 'ocioso' && resultadoVencido(estado.resultado, agora())) delete estado.resultado
   } catch {
     /* primeira vez */
   }

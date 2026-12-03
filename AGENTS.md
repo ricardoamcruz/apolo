@@ -235,6 +235,12 @@ detalhe está em `docs/`.
   textos de `logVoz`/`registrarVoz`: mudou um texto, confira lá. A Fênix recarrega a
   página, reabre a janela ou avisa (`fenix/src/voz.mjs`). Problema de voz vai em
   `avisoDeVoz`, sempre na tela; o log fica em `~/.apolo/logs/voz-*.log`, nunca com a fala.
+- **Voz firme e caos (ADR 0042, RF-75):** a escolha do modelo é da página
+  (`criarEscolhaDeModelo`, `src/lib/realtime.ts`): falhou ao abrir, a próxima vai no
+  seguinte, e chamar pelo nome não volta ao travado. Confirmação em 6 s
+  (`CONFIRMACAO_MS`), sinal de vida (`audioStreamEnd`) a cada 30 s sem envio, e o aviso
+  vem de `avisoDoMotivo`. `APOLO_CAOS=0.3` sabota conexões de propósito; mudou a
+  recuperação da voz, rode `node --test scripts/caos.test.mjs`.
 - **A fala é marcada aqui (ADR 0036):** `src/lib/voz/detectorDeFala.ts` manda
   `activityStart`/`activityEnd`; o detector do Gemini fica desligado, porque deixava o 3.8
   surdo. Não volte a ligá-lo sem medir de novo.

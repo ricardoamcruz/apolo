@@ -14,8 +14,10 @@ import {
   SEM_RETORNO_MS,
   criarOuvidoSurdo,
   esperaDeReligar,
+  VOLTA_AO_PRINCIPAL_MS,
+  avisoDoMotivo,
+  criarEscolhaDeModelo,
   remedioDaSurdez,
-  reservaDaTentativa,
   semCota,
 } from '../src/lib/voz/surdez.ts'
 
@@ -94,7 +96,44 @@ test('os remédios: mesma conversa, reservas, e então acabou', () => {
 test('religar espera cada vez mais, até o teto, e não insiste contra a cota', () => {
   assert.deepEqual([0, 1, 2, 9, 5000].map((n) => esperaDeReligar(n)), [1000, 2000, 4000, ESPERA_MAXIMA_MS, ESPERA_MAXIMA_MS])
   assert.equal(esperaDeReligar(0, 'O limite gratuito do Gemini foi atingido: x'), ESPERA_DA_COTA_MS)
-  assert.deepEqual([0, 1, 2, 3, 4].map(reservaDaTentativa), [0, 0, 1, 1, 2])
+})
+
+test('um modelo travado não volta a cada chamado: a falha passa ao seguinte (ADR 0042)', () => {
+  const c = relogio()
+  const e = criarEscolhaDeModelo(c.agora)
+  assert.equal(e.proximo(), 0)
+  e.falhou(0, 2)
+  // Chamar pelo nome de novo, ou recarregar a página, não volta ao principal.
+  assert.equal(e.proximo(), 1)
+  assert.equal(e.proximo(), 1)
+  // Uma falha atrasada do modelo anterior não desfaz a troca.
+  e.falhou(0, 2)
+  assert.equal(e.proximo(), 1)
+  // A reserva também trava: volta ao principal, nunca desiste.
+  e.falhou(1, 2)
+  assert.equal(e.proximo(), 0)
+  e.falhou(0, 2)
+  e.funcionou(1)
+  c.andar(VOLTA_AO_PRINCIPAL_MS - 1)
+  assert.equal(e.proximo(), 1)
+  c.andar(1)
+  assert.equal(e.proximo(), 0, 'depois de um tempo, o principal ganha outra chance')
+  // Com um modelo só, não há para onde ir.
+  const so = criarEscolhaDeModelo(c.agora)
+  so.falhou(0, 1)
+  assert.equal(so.proximo(), 0)
+})
+
+test('o aviso diz de quem é o problema, sem jargão (ADR 0042)', () => {
+  assert.match(avisoDoMotivo('O Google não confirmou a sessão de voz a tempo.'), /aceitou a chave/)
+  assert.match(avisoDoMotivo('O Google recusou a sessão de voz (401): API key not valid'), /recusou a chave/)
+  assert.match(avisoDoMotivo('Não consegui falar com a ponte local. Ela está rodando?'), /ponte local/)
+  assert.match(avisoDoMotivo('O limite gratuito do Gemini foi atingido: quota'), /limite gratuito/)
+  assert.match(avisoDoMotivo('Failed to fetch'), /internet/)
+  assert.match(avisoDoMotivo(''), /tentando de novo/)
+  for (const m of ['x', 'Failed to fetch', 'O Google não confirmou']) {
+    assert.doesNotMatch(avisoDoMotivo(m), /Error|ms\b|código|socket/i)
+  }
 })
 
 test('a voz é da janela que assumiu por último; ao fechar, volta à outra', () => {

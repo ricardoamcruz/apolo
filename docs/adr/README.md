@@ -43,6 +43,7 @@
 | 0039 | Avisos de ida ao H.E.R.M.E.S., e os temas do bom dia por voz | aceita |
 | 0040 | O modo noturno | aceita |
 | 0041 | Protocolo Â.N.C.O.R.A., e a Fênix que renasce no código novo | aceita |
+| 0042 | Voz firme: o modelo que responde, o sinal de vida e o caos | aceita |
 
 ## Em aberto
 

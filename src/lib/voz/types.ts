@@ -92,4 +92,4 @@ export function logVoz(texto: string) {
 /** O que a ponte devolve em POST /realtime/sessao. */
 export type SessionGrant =
   | { provider: 'openai'; value: string; model: string }
-  | { provider: 'gemini'; token: string; model: string; setup: Record<string, unknown>; /** Quantos modelos há, com as reservas. */ modelos?: number }
+  | { provider: 'gemini'; token: string; model: string; setup: Record<string, unknown>; /** Quantos modelos há, com as reservas. */ modelos?: number; /** Chance de sabotar a conexão (docs/adr/0042). */ caos?: number }

@@ -8,7 +8,15 @@ import {
   type ToolResult,
 } from './types'
 import { ANTES_MS, criarDetectorDeFala } from './detectorDeFala'
-import { NOVA_CHANCE_DO_AUDIO_MS, criarOuvidoSurdo, esperaDeReligar, remedioDaSurdez, semCota } from './surdez'
+import {
+  CONFIRMACAO_MS,
+  NOVA_CHANCE_DO_AUDIO_MS,
+  criarOuvidoSurdo,
+  esperaDeReligar,
+  remedioDaSurdez,
+  semCota,
+  sorteioDoCaos,
+} from './surdez'
 
 /**
  * Provedor Gemini Live — speech-to-speech por WebSocket (docs/adr/0010).
@@ -50,6 +58,8 @@ const PISO_DO_MIC = 0.006
 /** Tentativas de retomar uma conexão que caiu, antes de a sessão acabar. */
 const TENTATIVAS_DE_RETOMAR = 3
 const ESPERA_DO_ANTERIOR_MS = 800
+/** Sem nada enviado por este tempo, vai um sinal de vida. O Google fecha aos ~120 s. */
+const SINAL_DE_VIDA_MS = 30_000
 const BLOCO_MS = (CHUNK / IN_RATE) * 1000
 
 const CAPTURE_WORKLET = `
@@ -135,6 +145,8 @@ export async function connectGemini(
   first: Extract<SessionGrant, { provider: 'gemini' }>,
   renew: (reserva?: number) => Promise<SessionGrant>,
   h: RealtimeHandlers,
+  /** O modelo com que `first` foi emitido: 0 é o principal (docs/adr/0042). */
+  reservaInicial = 0,
 ): Promise<RealtimeSession> {
   diag.model = first.model
 
@@ -231,7 +243,7 @@ export async function connectGemini(
   // -- surdez (docs/adr/0035) ----------------------------------------------------
   const ouvido = criarOuvidoSurdo()
   let surdezes = 0
-  let reserva = 0
+  let reserva = reservaInicial
   let modelos = first.modelos ?? 1
   /** A fala vai por texto, e o áudio do microfone não sobe. */
   let porTexto = false
@@ -240,8 +252,11 @@ export async function connectGemini(
   let ferramentasAbertas = 0
   let novaChance: ReturnType<typeof setTimeout> | undefined
 
+  let ultimoEnvio = Date.now()
   const send = (msg: Record<string, unknown>) => {
-    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg))
+    if (ws?.readyState !== WebSocket.OPEN) return
+    ws.send(JSON.stringify(msg))
+    ultimoEnvio = Date.now()
   }
 
   const closeUserTurn = () => {
@@ -502,7 +517,11 @@ export async function connectGemini(
       logVoz(`abrindo a conexão com o Google (${handle ? 'retomada' : 'nova'}, modelo ${grant.model})`)
       // Uma conexão nova não conhece a fala que estava aberta na anterior.
       detector.reiniciar()
-      const sock = new WebSocket(`${WS_URL}?access_token=${encodeURIComponent(grant.token)}`)
+      // Engenharia do caos (docs/adr/0042): só com APOLO_CAOS ligado na ponte.
+      const sabotagem = sorteioDoCaos(grant.caos)
+      if (sabotagem) logVoz(`caos: esta conexão será sabotada (${sabotagem})`)
+      const token = sabotagem === 'chave' ? 'caos-token-invalido' : grant.token
+      const sock = new WebSocket(`${WS_URL}?access_token=${encodeURIComponent(token)}`)
       sock.binaryType = 'arraybuffer'
       let ready = false
       let mensagens = 0
@@ -513,7 +532,7 @@ export async function connectGemini(
         )
         sock.close()
         reject(new Error('O Google não confirmou a sessão de voz a tempo.'))
-      }, 12000)
+      }, CONFIRMACAO_MS)
 
       sock.onopen = () => {
         // Quem marca a fala somos nós (docs/adr/0036).
@@ -523,7 +542,8 @@ export async function connectGemini(
         }
         if (handle) setup.sessionResumption = { handle }
         const texto = JSON.stringify({ setup })
-        sock.send(texto)
+        // Travado: o socket fica aberto e o Google nunca confirma.
+        if (sabotagem !== 'trava') sock.send(texto)
         logVoz(`conexão aberta em ${passou()}; configuração enviada (${texto.length} bytes)`)
       }
       sock.onerror = () => logVoz(`erro no socket em ${passou()}`)
@@ -546,6 +566,7 @@ export async function connectGemini(
           ready = true
           clearTimeout(timer)
           ws = sock
+          if (sabotagem === 'queda') setTimeout(() => sock.readyState === WebSocket.OPEN && sock.close(4000, 'caos: queda'), 5000 + Math.random() * 25_000)
           resolve()
           return
         }
@@ -610,6 +631,14 @@ export async function connectGemini(
           if (tentativa >= TENTATIVAS_DE_RETOMAR || /limite gratuito/.test(motivo)) throw err
           // Vencido, não adianta insistir; no mais, a última tentativa é uma conversa nova.
           if (/not found|expired/i.test(motivo) || tentativa === TENTATIVAS_DE_RETOMAR - 1) handle = null
+          // Travado sem confirmar, o mesmo modelo costuma seguir travado (01/12/2026):
+          // a próxima tentativa vai no seguinte, e o principal volta depois (docs/adr/0042).
+          if (/não confirmou/i.test(motivo) && modelos > 1) {
+            reserva = (reserva + 1) % modelos
+            handle = null
+            logVoz(`retomada sem confirmação; tento o modelo de reserva ${reserva}`)
+            if (reserva) marcarNovaChance()
+          }
           await new Promise((ok) => setTimeout(ok, esperaDeReligar(tentativa - 1)))
           if (closed) return
         }
@@ -633,6 +662,7 @@ export async function connectGemini(
     if (closed) return
     closed = true
     clearInterval(relogioDoPulso)
+    clearInterval(sinalDeVida)
     clearTimeout(novaChance)
     if (emSurdez) h.onSurdez?.(false)
     diag.state = 'encerrado'
@@ -668,6 +698,21 @@ export async function connectGemini(
 
   diag.state = 'conectado'
   diag.connectedAt = Date.now()
+  // Aberta numa reserva: o principal ganha outra chance depois.
+  if (reserva) marcarNovaChance()
+
+  /*
+   * Sinal de vida (docs/adr/0042): sem nada do cliente por 2 min, o Google fecha a
+   * sessão ("client inactivity"), e em espera isso virava ~150 reconexões por dia,
+   * cada uma uma chance de travar. "O áudio acabou" é a verdade com o microfone
+   * fechado ou em silêncio, não gasta cota e não faz o modelo responder (medido em
+   * 03/12/2026: com ele a cada 30 s, a sessão seguiu aberta).
+   */
+  const sinalDeVida = setInterval(() => {
+    if (closed || reconnecting || speaking || detector.dentro()) return
+    if (Date.now() - ultimoEnvio < SINAL_DE_VIDA_MS) return
+    send({ realtimeInput: { audioStreamEnd: true } })
+  }, 5000)
 
   // A cada 20 s com algo acontecendo, uma linha no log da ponte.
   let pulsoQuieto = 0

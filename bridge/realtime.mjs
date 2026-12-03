@@ -849,7 +849,19 @@ async function createGeminiSession(opcoes) {
     // Só o PC escolhe a reserva: o celular pede a credencial sem ela.
     modelos: opcoes?.celular ? 1 : GEMINI_MODELOS.length,
     setup: geminiSetup(opcoes),
+    ...(opcoes?.celular ? {} : caosDaVoz()),
   }
+}
+
+/**
+ * Engenharia do caos (docs/adr/0042): com `APOLO_CAOS=0.3`, cada conexão de voz tem
+ * 30% de chance de ser sabotada na interface (o Google trava, a conexão cai, a chave
+ * é recusada), para provar que ela se recupera sozinha. Desligado por padrão; nunca
+ * vai ao celular.
+ */
+export function caosDaVoz(valor = env('APOLO_CAOS', '')) {
+  const chance = Number(valor)
+  return Number.isFinite(chance) && chance > 0 ? { caos: Math.min(chance, 1) } : {}
 }
 
 /** Emite a credencial temporária do provedor escolhido. */

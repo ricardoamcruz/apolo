@@ -93,6 +93,8 @@
       "(^|\\/)\\.git(\\/|$)",
       { "re": "\\.(pem|key|p12|mobileprovision)$", "flags": "i" },
       "^scripts\\/",
+      "^test\\/",
+      "^manual\\/",
       "^bridge\\/autodev\\/",
       "^bridge\\/gate\\.mjs$",
       "^bridge\\/hermes\\.mjs$",

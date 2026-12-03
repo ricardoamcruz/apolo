@@ -64,7 +64,7 @@ testes de resiliência.
 
 ## Consequências
 
-- `scripts/resiliencia.test.mjs` (dentro do `npm test`, uns 15 s, também em `npm
+- `test/resiliencia.test.mjs` (dentro do `npm test`, uns 15 s, também em `npm
   run test:resiliencia`) roda o pacto com processos de verdade: a Fênix real, um
   repositório Git e uma ponte mínima que usa o mesmo cliente e o mesmo renascimento
   da ponte real. Cobre a branch que derruba a ponte depois de subir, a que nem

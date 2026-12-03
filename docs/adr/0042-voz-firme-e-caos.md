@@ -46,7 +46,7 @@ de 24/11 a 03/12 (`~/.apolo/logs/voz-*.log`) mostraram três causas:
   conexão de voz. São três tipos, todos já vistos no log: `trava` (o setup não é
   enviado e o Google não confirma), `queda` (a conexão cai entre 5 e 30 s depois de
   abrir) e `chave` (token inválido). Cada sabotagem vai ao log como `caos:`.
-  Desligado por padrão. `scripts/caos.test.mjs` simula a política contra um Google
+  Desligado por padrão. `test/caos.test.mjs` simula a política contra um Google
   que trava e cobra os limites: com o principal travado e o Ricardo chamando a cada
   5 s, a voz volta em menos de 15 s; com 30% das conexões sabotadas, 95% das
   recuperações levam menos de 25 s; e ela sempre volta.

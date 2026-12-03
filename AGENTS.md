@@ -43,7 +43,7 @@ detalhe está em `docs/`.
   a frase trazer o nome.
 - **Comandos por voz (ADR 0023, RF-20):** cada tecla da interface tem uma linha em
   `bridge/comandos.mjs`, que vira a lista que a voz explica; tecla nova entra lá, e
-  `scripts/comandos.test.mjs` cobra. Teclas e voz usam a mesma função para popups
+  `test/comandos.test.mjs` cobra. Teclas e voz usam a mesma função para popups
   (`src/lib/comandosDePopup.ts`). A voz não vê a tela: o que está aberto chega a ela
   por `telaAgora()`, no fim de `executar_tarefa` e em popups "listar". Cancelar sai
   da transcrição (`src/lib/comandos.ts`), e ligar a câmera confere a fala do
@@ -80,7 +80,7 @@ detalhe está em `docs/`.
   Mudar esse código muda o app. Popup é só para conteúdo visual, nunca para a
   resposta. `ios/` e
   `popups.gerado.ts` são gerados: não edite. CocoaPods usa o
-  Ruby portátil do Homebrew (`scripts/setup-mobile.command`); no Homebrew,
+  Ruby portátil do Homebrew (`manual/setup-mobile.command`); no Homebrew,
   Intel + macOS 26 compila LLVM por horas — sempre responder `n`.
 - **Telemetria e direção (ADR 0020):** o app grava tempos no Mac por `telemetria`
   (`bridge/telemetria.mjs`, `npm run logs:celular`), nunca a fala. A voz só funciona
@@ -130,15 +130,15 @@ detalhe está em `docs/`.
   decidido em `bridge/hermes.mjs`. **Nenhum dos três importa código do outro**:
   só conversam por WSS com token, para poderem ir a repositórios e máquinas
   diferentes, e os testes cobram isso. A proteção do `fenix.config.json` tem de
-  bater com `bridge/autodev/politica.mjs` (`scripts/fenix.test.mjs`). Estado,
+  bater com `bridge/autodev/politica.mjs` (`test/fenix.test.mjs`). Estado,
   transição, token e eventos ficam em `~/.apolo/fenix/`.
 - **Pacto A.P.O.L.O. ↔ F.Ê.N.I.X. (ADR 0028, RF-67):** ele conversa, mostra e muda o
   próprio código; ela cuida da máquina e da versão no ar ("QUEM FAZ O QUÊ" em
   `bridge/realtime.mjs`). A Fênix passa a quem sobe `FENIX_PID` e `FENIX_RENASCER` (a
   receita: comando, pasta, `fenix.log`, `renascimentos.log`, variáveis dela); se ela
   morre, a ponte (`bridge/renascer.mjs`, sensível) a sobe de novo, solta, e sai; três
-  vezes em 10 min, desiste. Ctrl-C não ressuscita. `scripts/resiliencia.test.mjs` roda
-  isso com a Fênix real e uma ponte mínima (`scripts/resiliencia/ponte.mjs`): mudou a
+  vezes em 10 min, desiste. Ctrl-C não ressuscita. `test/resiliencia.test.mjs` roda
+  isso com a Fênix real e uma ponte mínima (`test/resiliencia/ponte.mjs`): mudou a
   Fênix, o cliente ou o renascimento, rode `npm run test:resiliencia`. Prazos da Fênix
   podem vir de `tempos` no `fenix.config.json`. Sem nenhuma interface ligada à ponte
   por 45 s, o `/health` diz voz "sem interface" (`bridge/relatoDaVoz.mjs`) e a Fênix
@@ -194,7 +194,7 @@ detalhe está em `docs/`.
   também vale no celular, pelo core (`aurora` em `MENSAGENS_DO_CELULAR`), com a mesma
   narração (`instrucaoDoBomDia`) e os mesmos popups, **sem a música**: lá não há
   tocador, e a resposta passa por `semAMusica` (`bridge/aurora.mjs`). O Chrome só toca o iframe com
-  som depois de um clique: `scripts/subir-apolo.command` abre a interface com
+  som depois de um clique: `manual/subir-apolo.command` abre a interface com
   `--autoplay-policy=no-user-gesture-required`; fora dela, o tocador pede o clique.
 - **Autodesenvolvimento (ADR 0011 e 0015):** com `npm start -- --autodev`, o
   A.P.O.L.O. altera o próprio código por voz ou chat, com confirmação, numa
@@ -240,7 +240,7 @@ detalhe está em `docs/`.
   seguinte, e chamar pelo nome não volta ao travado. Confirmação em 6 s
   (`CONFIRMACAO_MS`), sinal de vida (`audioStreamEnd`) a cada 30 s sem envio, e o aviso
   vem de `avisoDoMotivo`. `APOLO_CAOS=0.3` sabota conexões de propósito; mudou a
-  recuperação da voz, rode `node --test scripts/caos.test.mjs`.
+  recuperação da voz, rode `node --test test/caos.test.mjs`.
 - **A fala é marcada aqui (ADR 0036):** `src/lib/voz/detectorDeFala.ts` manda
   `activityStart`/`activityEnd`; o detector do Gemini fica desligado, porque deixava o 3.8
   surdo. Não volte a ligá-lo sem medir de novo.
@@ -281,7 +281,7 @@ detalhe está em `docs/`.
   reserva). Sem botões: voz (`mapa`), mouse e toque. `terra.bin` vem de
   `node extensoes/atlas/ferramentas/gerar-terra.mjs <land-50m.json>`. De perto, a
   camada de cidade: blocos vetoriais do OpenFreeMap, decodificados num Web Worker
-  (`processarBloco`, testado em `scripts/atlas.test.mjs`) e em cache. A localização
+  (`processarBloco`, testado em `test/atlas.test.mjs`) e em cache. A localização
   do Ricardo (`minha_localizacao`, terceira cor de `src/lib/cor.ts`) só sai de
   `apolo.localizacao()`, que confere a fala dele como a câmera; a coordenada nunca vai
   na resposta à voz.
@@ -309,6 +309,13 @@ detalhe está em `docs/`.
    um único usuário conectado ou o sistema de arquivos do Mac.
 8. **Mudanças pequenas e verificáveis.** Rode `npm run lint` e `npm run build`
    antes de considerar uma tarefa concluída.
+
+9. **Cada arquivo na pasta de quem o usa** (pedido do Ricardo, 03/12/2026): `scripts/`
+   é só o que a F.Ê.N.I.X. roda para o A.P.O.L.O. (partida e rotinas do
+   `fenix.config.json`) e a âncora; `manual/` é o que só o Ricardo roda à mão; `test/`
+   são os testes do A.P.O.L.O. Script que ninguém roda é apagado, não guardado. Um
+   script da Fênix que importa `bridge/` continua em `scripts/`, nunca em `fenix/`
+   (ADR 0025).
 
 ## Git
 
@@ -340,7 +347,7 @@ Ao concluir uma tarefa, atualize **no mesmo commit**:
 ```bash
 npm install          # dependências
 npm start            # a F.Ê.N.I.X. sobe ponte (cérebro), interface e H.E.R.M.E.S.
-scripts/subir-apolo.command # o mesmo, por dois cliques; abre a interface em janela própria do Chrome (perfil ~/.apolo/chrome, autoplay liberado para a música do bom dia)
+manual/subir-apolo.command # o mesmo, por dois cliques; abre a interface em janela própria do Chrome (perfil ~/.apolo/chrome, autoplay liberado para a música do bom dia)
 npm run bridge       # só o cérebro, modo somente leitura
 npm run dev          # só a interface (Vite, https://localhost:5173)
 npm run lint         # oxlint
@@ -375,7 +382,7 @@ npm run test:noite   # testes do modo noturno e do autodev (ADR 0040)
 npm run test:ancora  # o pânico inteiro numa pasta temporária, a voz e a ponte da âncora (ADR 0041)
 bash scripts/ancora/instalar.command # instala a âncora (sudo) e congela a primeira a partir da main
 ancora               # o protocolo Â.N.C.O.R.A. (também --estado, --sair, --testar-atalho; sudo ancora --atualizar main)
-npm test             # todos os testes (scripts/, fenix/test/, hermes/test/, modules/aurora/test/)
+npm test             # todos os testes (test/, fenix/test/, hermes/test/, modules/aurora/test/)
 ```
 
 ## Ambiente

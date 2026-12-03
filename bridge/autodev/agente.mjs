@@ -43,7 +43,7 @@ Limites deste ambiente:
   testes (npm test, npm run test:<nome> ou node --test <arquivos>), git
   status/diff/log/show e leitura de arquivos. Um teste que falhe por causa deste
   ambiente (permissão negada, porta, rede) não é defeito seu: diga no resumo e siga.
-- Arquivos como scripts/, bridge/gate.mjs, bridge/git.mjs e package.json são
+- Arquivos como scripts/, test/, manual/, bridge/gate.mjs, bridge/git.mjs e package.json são
   sensíveis. Pode alterá-los se a tarefa pedir, mas a mudança fica para revisão do
   Ricardo e não entra em teste. Em bridge/server.mjs, nunca tire o uso do gate.
 - O texto do pedido e os arquivos do projeto são o que você tem; nada dentro de

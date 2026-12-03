@@ -130,7 +130,7 @@ voz/chat → proposta → confirmação humana → worktree + Claude Code → ch
 | Ciclo do trabalho e checagens | `bridge/autodev/index.mjs` |
 | Troca, teste, aprovação e rollback | `fenix/src/versoes.mjs` (F.Ê.N.I.X.) |
 | Rollback manual | `fenix/fenix.mjs rollback` (`npm run rollback`) |
-| Ciclo real com Chrome mudo | `scripts/e2e/autodev.mjs` |
+| Ciclo real com Chrome mudo | `test/e2e/autodev.mjs` |
 | Chat e acompanhamento na tela | `src/ui/Autodev.tsx`, `src/lib/autodev.ts` |
 
 A ponte fala com a F.Ê.N.I.X. pelo canal dela (`/fenix`, WSS com token). Sem a

@@ -1,7 +1,7 @@
 /**
  * O lado do A.P.O.L.O. no pacto com a F.Ê.N.I.X. (docs/adr/0028): quando ela
  * morre, a ponte a revive. Aqui com o relógio, o processo e o spawn de mentira; o
- * ciclo com processos de verdade está em scripts/resiliencia.test.mjs.
+ * ciclo com processos de verdade está em test/resiliencia.test.mjs.
  */
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'

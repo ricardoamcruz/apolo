@@ -78,7 +78,7 @@ confiável que cresce por **módulos plugáveis**. Visão e princípios em
 | Ponte (`bridge/`) | JavaScript (ES modules, `.mjs`) em Node.js | Claude Agent SDK, `ws`, Zod |
 | F.Ê.N.I.X. (`fenix/`) e H.E.R.M.E.S. (`hermes/`) | JavaScript (`.mjs`) em Node.js | só `ws` e a biblioteca padrão do Node |
 | App do iPhone (`apps/mobile/`) | TypeScript, TSX | Expo SDK 58, React Native 0.88, `expo-gl`, `react-native-webview`, `expo-secure-store` |
-| Scripts e testes (`scripts/`) | JavaScript (`.mjs`) | `node:test`, Chrome headless no teste de ponta a ponta |
+| Scripts (`scripts/`, `manual/`) e testes (`test/`) | JavaScript (`.mjs`) | `node:test`, Chrome headless no teste de ponta a ponta |
 | Ferramentas | — | Vite 8, TypeScript 6, oxlint, CocoaPods e Xcode no iOS |
 
 O core da Fase 1 será em TypeScript ([ADR 0007](docs/adr/0007-typescript-core.md)).
@@ -103,7 +103,9 @@ apolo/
 ├── modules/aurora/     A.U.R.O.R.A.: o bom dia com rock e o resumo do dia
 ├── fenix.config.json   o que a F.Ê.N.I.X. sabe do A.P.O.L.O.
 ├── apps/mobile/        app do iPhone (Expo); ios/ é gerado
-├── scripts/            preparar, setup, celular, https, iphone e os testes
+├── scripts/            o que a F.Ê.N.I.X. roda para o A.P.O.L.O. (preparar, setup, popups, iphone…) e a âncora
+├── manual/             o que só o Ricardo roda à mão (subir-apolo, https, celular, setup-mobile)
+├── test/               os testes do A.P.O.L.O.
 ├── docs/               visão, requisitos, arquitetura, roadmap e ADRs
 └── AGENTS.md           guia para agentes de IA (Claude Code, Gemini CLI, Copilot)
 ```
@@ -192,7 +194,7 @@ processando, lilás executando script, vermelho codificando e azul claro em espe
 | `npm run aurora:autorizar` | uma vez: autoriza a leitura das suas playlists do YouTube |
 | `npm run aurora:resumo` | mostra o texto do bom dia de hoje |
 | `npm run lint` · `npm run build` | oxlint · checagem de tipos e build |
-| `npm test` | todos os testes: `scripts/`, `fenix/test/`, `hermes/test/` e `modules/aurora/test/` |
+| `npm test` | todos os testes: `test/`, `fenix/test/`, `hermes/test/` e `modules/aurora/test/` |
 | `npm run test:fenix` · `npm run test:hermes` | só os da F.Ê.N.I.X. ou do H.E.R.M.E.S. |
 | `npm run test:autodev:e2e` | ciclo real do autodesenvolvimento, com Chrome headless mudo |
 

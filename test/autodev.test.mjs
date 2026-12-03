@@ -114,7 +114,7 @@ test('comandos: só um, simples e de leitura ou conferência', () => {
     'grep -n foo src/App.tsx',
     'npm test',
     'npm run test:fenix',
-    'node --test scripts/autodev.test.mjs fenix/test/',
+    'node --test test/autodev.test.mjs fenix/test/',
   ]) {
     assert.equal(comandoPermitido(ok), true, ok)
   }

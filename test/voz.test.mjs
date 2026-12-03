@@ -232,6 +232,24 @@ test('a escuta que não dá partida é relatada; parada em silêncio, não', asy
   escuta.stop()
 })
 
+test('som chegando prova que a escuta está viva: o vigia não a recria à toa', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] })
+  const criados = reconhecedor(() => true)
+  reiniciarEscutaParaTestes()
+  const relatos = []
+  const escuta = ouvirNome(() => {}, () => {}, (x) => relatos.push(x))
+  await andar(t, 1000)
+  const vivo = criados.at(-1)
+  for (let i = 0; i < 6; i++) {
+    await andar(t, VIGIA_MS / 3)
+    vivo.onsoundstart?.()
+  }
+  assert.equal(relatos.some((x) => /sem sinal/.test(x)), false)
+  assert.equal(criados.at(-1), vivo, 'o mesmo reconhecedor segue ouvindo')
+  escuta.stop()
+  reiniciarEscutaParaTestes()
+})
+
 test('por texto, toda frase é transcrita, com ou sem o nome', async () => {
   const criados = reconhecedor(() => true)
   reiniciarEscutaParaTestes()

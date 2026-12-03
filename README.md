@@ -101,12 +101,13 @@ apolo/
 ├── fenix/              F.Ê.N.I.X.: guardiã, versões, rotinas (serviço à parte)
 ├── hermes/             H.E.R.M.E.S.: a porta do celular (serviço à parte)
 ├── modules/aurora/     A.U.R.O.R.A.: o bom dia com rock e o resumo do dia
+├── extensoes/          extensões plugáveis, como o A.T.L.A.S. (o mapa)
 ├── fenix.config.json   o que a F.Ê.N.I.X. sabe do A.P.O.L.O.
 ├── apps/mobile/        app do iPhone (Expo); ios/ é gerado
 ├── scripts/            o que a F.Ê.N.I.X. roda para o A.P.O.L.O. (preparar, setup, popups, iphone…) e a âncora
 ├── manual/             o que só o Ricardo roda à mão (subir-apolo, https, celular, setup-mobile)
 ├── test/               os testes do A.P.O.L.O.
-├── docs/               visão, requisitos, arquitetura, roadmap e ADRs
+├── docs/               visão, requisitos, arquitetura, roadmap, mapa dos sistemas e ADRs
 └── AGENTS.md           guia para agentes de IA (Claude Code, Gemini CLI, Copilot)
 ```
 
@@ -222,7 +223,8 @@ processando, lilás executando script, vermelho codificando e azul claro em espe
 | [`docs/04-base-herdada.md`](docs/04-base-herdada.md) | o código herdado do projeto de origem |
 | [`docs/05-roadmap.md`](docs/05-roadmap.md) | fases e backlog da próxima versão |
 | [`docs/06-ambiente-mobile.md`](docs/06-ambiente-mobile.md) | Xcode, iPhone, Tailscale e o app |
-| [`docs/adr/`](docs/adr/README.md) | as 41 decisões de arquitetura (ADRs) |
+| [`docs/07-sistemas.md`](docs/07-sistemas.md) | o mapa dos sistemas: o que cada um faz, onde está e as regras que não podem quebrar |
+| [`docs/adr/`](docs/adr/README.md) | as decisões de arquitetura (ADRs), uma por arquivo |
 | [`docs/poc/`](docs/poc/) | provas de conceito a testar, como avisos pelo WhatsApp |
 | [`AGENTS.md`](AGENTS.md) | regras para agentes de IA que trabalham neste repositório |
 
